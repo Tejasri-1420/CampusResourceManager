@@ -4,9 +4,10 @@ A full-stack web application for managing college laboratories, equipment
 bookings, faculty approvals and maintenance — with a **C++17** backend
 (Crow + SQLite) and an HTML/CSS/JavaScript frontend.
 
-> 🚧 Under active development. Current state: **Phase 3 complete**: C++ OOP
-> core, SQLite schema, repositories and 141 passing tests. The REST API and
-> login are next. See [docs/PROJECT_LOG.md](docs/PROJECT_LOG.md).
+> 🚧 Under active development. Current state: **Phase 4a complete**: C++ OOP
+> core, SQLite data layer, secure login (Argon2id, sessions, role-based
+> authorization) and user-management API, with 182 passing tests. Booking,
+> inventory and maintenance endpoints are next. See [docs/PROJECT_LOG.md](docs/PROJECT_LOG.md).
 
 ## Problem
 
@@ -28,6 +29,7 @@ is enforced by object-oriented C++ on the server.
 | [docs/class-diagram.md](docs/class-diagram.md) | UML class diagrams and state machines |
 | [docs/database-design.md](docs/database-design.md) | ER diagram, constraints, indexes, conflict query |
 | [docs/oop-syllabus-mapping.md](docs/oop-syllabus-mapping.md) | IT23304 syllabus topic → code location |
+| [docs/api.md](docs/api.md) | REST endpoints, request/response examples, error codes |
 | [docs/PROJECT_LOG.md](docs/PROJECT_LOG.md) | phase status, roadmap, decisions |
 
 ## Requirements
@@ -79,6 +81,10 @@ the SQLite version and `C++17 (201703)`.
 | `CRM_LOG_DIR` | `<project>/data/logs` | log and report output |
 | `CRM_SCRIPTS_DIR` | `<project>/database` | folder containing `schema.sql` and `seed.sql` |
 | `CRM_SEED_DEMO` | `0` | `1` = load `seed.sql` when the database is first created |
+| `CRM_DEMO_PASSWORD` | – | gives every login-disabled seed account this password (hashed, never stored as text) |
+| `CRM_ADMIN_EMAIL` / `CRM_ADMIN_PASSWORD` | – | create the first admin if the database has none |
+| `CRM_SESSION_HOURS` | `8` | how long a login lasts (1–168) |
+| `CRM_SECURE_COOKIES` | `0` | `1` adds the `Secure` cookie flag (use behind HTTPS) |
 
 ### Database
 
@@ -91,11 +97,15 @@ and delete the `data/` folder.
 CRM_SEED_DEMO=1 ./build/dev/bin/crm_server
 ```
 
-On Windows PowerShell:
+On Windows PowerShell (demo data + a password for all demo accounts):
 
 ```powershell
-$env:CRM_SEED_DEMO = "1"; .\build\dev\bin\crm_server.exe
+$env:CRM_SEED_DEMO = "1"; $env:CRM_DEMO_PASSWORD = "Campus2026"; .\build\dev\bin\crm_server.exe
 ```
+
+Demo accounts (all with the password you chose): `admin@campus.edu`,
+`meena.iyer@campus.edu` (faculty), `suresh.babu@campus.edu` (technician),
+`asha.raman@campus.edu` (student). The full API is in [docs/api.md](docs/api.md).
 
 ## Project structure
 
@@ -112,5 +122,5 @@ docs/        architecture, diagrams, syllabus mapping, project log
 
 ## Tech stack
 
-C++17 · Crow · SQLite · libsodium (Phase 4) · GoogleTest · CMake · HTML5 ·
+C++17 · Crow · SQLite · libsodium · GoogleTest · CMake · HTML5 ·
 CSS3 · JavaScript · Chart.js (Phase 5)

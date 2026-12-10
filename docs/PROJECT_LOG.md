@@ -11,7 +11,8 @@ decided. Update it at the end of every work session.
 | 2a | Enums, `DateTime`, `TimeSlot`, exceptions, `User` hierarchy + factory | ✅ done 2026-11-18 — 45/45 tests pass, 0 compiler warnings |
 | 2b | `PersistentEntity`, `Equipment`, `Lab`, `Booking`, `MaintenanceRequest`, `Notification`, `AuditLog`, conflict detection, `MaintenanceQueue`, CSV file I/O, 3 demos | ✅ done 2026-11-18 — 98/98 tests pass (also with `ctest -j 8`), 0 compiler warnings, all demos run |
 | 3 | Database: schema.sql, seed.sql, Database/Statement/Transaction RAII, initializer, `Repository<T>` template + 7 repositories | ✅ done 2026-11-18. 141/141 tests pass (also with `-j 8`), 0 compiler warnings. Server creates and seeds `data/campus.db` on first start and keeps it on restart |
-| 4 | Backend: libsodium auth + sessions, REST routes, services wired to SQLite | ⏳ next |
+| 4a | libsodium, PasswordHasher, LoginThrottle, sessions, AuthenticationService, ApplicationContext, HTTP layer (security headers, JSON errors, validation), auth + user-management API | ✅ done 2026-12-10. 182/182 tests pass (also with `-j 8`), 0 compiler warnings. Verified over real HTTP (login 123 ms with Argon2id 64 MB) |
+| 4b | Inventory, Lab, Booking, Maintenance, Notification services + their REST endpoints | ⏳ next |
 | 5 | Frontend: login/register, role dashboards, management pages | ⏳ |
 | 6 | Advanced: conflict detection hardening, priority queue, analytics, CSV, audit | ⏳ |
 | 7 | Testing & debugging: full test suite, API authorization tests | ⏳ |
@@ -89,6 +90,37 @@ See `docs/architecture.md` §5 (D1–D10). Additions:
   from bookings/maintenance/audit), so history is never lost.
 - **2026-11-18: The `password_hash` column is outside `selectColumns()`**, so
   only `findCredentialsByEmail()` can read it.
+
+- **2026-12-10: libsodium added** (the brief asks for a reputable
+  password-hashing library). Windows/MinGW uses the official pre-built
+  1.0.20 package from libsodium.org, pinned by SHA-256 in CMakeLists.txt.
+  Linux/macOS use the system package (`libsodium-dev`).
+- **2026-12-10: Argon2id at INTERACTIVE strength** (64 MB, ~0.1 s per
+  hash). Tests use the minimum strength. Old/weak hashes are upgraded on
+  the next successful login (`needsRehash`).
+- **2026-12-10: Login hardening.** Wrong email and wrong password give the
+  same message and the same timing (a dummy hash is checked for unknown
+  emails). 5 failures in 15 min lock that email for 15 min (429). Every
+  attempt is audited.
+- **2026-12-10: Sessions.** 32 random bytes, kept in an `HttpOnly;
+  SameSite=Strict` cookie, with only the SHA-256 stored. Default lifetime 8 h
+  (`CRM_SESSION_HOURS`). Password change and deactivation end all sessions.
+- **2026-12-10: CSRF defence.** SameSite=Strict cookie, and every
+  request with a body must be `application/json`, which a plain cross-site
+  HTML form cannot send.
+- **2026-12-10: Security headers on every response** (CSP, nosniff,
+  X-Frame-Options DENY, no-store for /api). The CSP forbids inline
+  `<script>`/`style` attributes, so Phase 5 must keep all JS/CSS in files.
+- **2026-12-10: Raw SQLite errors never reach the browser.** A
+  ConstraintViolation coming from SQLite becomes a generic 409, and a
+  DatabaseException becomes a generic 500 (details only in the server log).
+- **2026-12-10: Route registration order.** Crow picks the FIRST registered
+  route when two match, so the `/<path>` static catch-all is registered last.
+- **2026-12-10: Demo / first-admin setup by environment variable only**
+  (`CRM_DEMO_PASSWORD`, `CRM_ADMIN_EMAIL` + `CRM_ADMIN_PASSWORD`). This is not
+  reachable through the API, and passwords are never printed or stored in plain text.
+- **2026-12-10: Account management lives in AuthenticationService** (Module 1
+  covers authentication *and* user management), to avoid an extra class.
 
 ## Known issues / notes
 

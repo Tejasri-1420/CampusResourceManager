@@ -44,6 +44,10 @@ public:
     std::optional<UserCredentials> findCredentialsByEmail(const std::string& email) const;
     std::vector<std::unique_ptr<models::User>> findByRole(models::Role role) const;
 
+    // Accounts whose password hash is still kLoginDisabledHash.
+    std::vector<long long> findIdsWithLoginDisabled() const;
+    std::size_t countActiveAdmins() const;
+
 protected:
     const char* tableName() const noexcept override { return "users"; }
     const char* selectColumns() const noexcept override {

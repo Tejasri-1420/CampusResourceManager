@@ -104,6 +104,22 @@ Paths are relative to `backend/include/` (headers) or `backend/src/` (.cpp).
 
 ---
 
+## Further uses added in Phase 4a (authentication and HTTP layer)
+
+| Topic | Where | How | Proof |
+|---|---|---|---|
+| Runtime polymorphism visible in the API | `routes/JsonMappers.cpp::profileJson()` calls the virtual `permissions()`, `dashboardWidgets()` and `maxActiveBookings()` | `GET /api/auth/me` returns different widgets for a Student and an Admin through the same code | `ApiTest.MeNeedsALoginAndReturnsRoleSpecificData` |
+| Function template + catch order | `routes/Http.hpp::guarded<Handler>()` catches `ConstraintViolationException` → `DatabaseException` → `AppException` → `std::exception`, most specific first | every route turns exceptions into JSON | `ApiTest.RegisterLogsInAndDuplicatesGiveSafeMessages` |
+| Composition ("has-a") and member initialisation order | `core/ApplicationContext.hpp` owns 8 repositories, the hasher, the throttle and the service, declared in dependency order | | every `ContextTest` |
+| Class used as a template argument | `crow::App<SecurityHeaders>` (Crow middleware) | adds security headers to every response | `SecurityHeadersTest.MiddlewareAddsBrowserProtections` |
+| `std::map` + `std::mutex` | `security/LoginThrottle.hpp`: `std::map<std::string, Attempts>` guarded by `std::lock_guard` | brute-force protection | `LoginThrottleTest.*` |
+| Static local + `std::call_once` | `security/Crypto.cpp::ensureSodiumInitialized()` | libsodium initialised exactly once across threads | `CryptoTest.*` |
+| `std::function` (callable as a parameter) | `LoginThrottle::NowFunction` (injectable clock), `AppConfig::EnvLookup` | lets tests control time and environment | `LoginThrottleTest.LocksAfterTooManyFailuresThenUnlocks` |
+| `reinterpret_cast` (second real use) | `Crypto.cpp::sha256Hex()`: `const char*` → `const unsigned char*` for libsodium | | `CryptoTest.Sha256MatchesTheOfficialTestVector` |
+| Custom exception (new) | `TooManyRequestsException` (429) | | `AuthServiceTest.RepeatedFailuresLockTheAccountEvenForTheRightPassword` |
+
+---
+
 ## Operator overloading: fundamentals and restrictions
 
 **What it is.** Giving an existing C++ operator a meaning for your own class.

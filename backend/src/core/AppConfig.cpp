@@ -58,6 +58,18 @@ AppConfig AppConfig::fromEnvironment(const EnvLookup& lookup) {
     if (auto seed = lookup("CRM_SEED_DEMO")) {
         config.seedDemoData_ = parseFlag("CRM_SEED_DEMO", *seed);
     }
+    if (auto hours = lookup("CRM_SESSION_HOURS")) {
+        config.sessionHours_ = static_cast<unsigned>(parseNumber("CRM_SESSION_HOURS", *hours, 1, 168));
+    }
+    if (auto secure = lookup("CRM_SECURE_COOKIES")) {
+        config.secureCookies_ = parseFlag("CRM_SECURE_COOKIES", *secure);
+    }
+    config.demoPassword_ = lookup("CRM_DEMO_PASSWORD");
+    config.adminEmail_ = lookup("CRM_ADMIN_EMAIL");
+    config.adminPassword_ = lookup("CRM_ADMIN_PASSWORD");
+    if (config.adminEmail_.has_value() != config.adminPassword_.has_value()) {
+        throw std::invalid_argument("Set both CRM_ADMIN_EMAIL and CRM_ADMIN_PASSWORD, or neither");
+    }
     return config;
 }
 

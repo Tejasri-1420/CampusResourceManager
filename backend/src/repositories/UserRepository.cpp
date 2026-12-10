@@ -102,4 +102,22 @@ std::vector<std::unique_ptr<User>> UserRepository::findByRole(Role role) const {
     return collect(statement);
 }
 
+std::vector<long long> UserRepository::findIdsWithLoginDisabled() const {
+    auto guard = db_.lock();
+    database::Statement statement =
+        prepare("SELECT id FROM users WHERE password_hash = ? ORDER BY id");
+    statement.bind(1, kLoginDisabledHash);
+    std::vector<long long> ids;
+    while (statement.step()) ids.push_back(statement.columnInt64(0));
+    return ids;
+}
+
+std::size_t UserRepository::countActiveAdmins() const {
+    auto guard = db_.lock();
+    database::Statement statement =
+        prepare("SELECT COUNT(*) FROM users WHERE role = 'ADMIN' AND is_active = 1");
+    statement.step();
+    return static_cast<std::size_t>(statement.columnInt64(0));
+}
+
 }  // namespace crm::repositories

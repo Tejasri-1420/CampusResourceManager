@@ -13,6 +13,7 @@
 //               ├─ BookingConflictException        409  time slot already taken
 //               ├─ EquipmentUnavailableException   409  damaged / retired / in repair
 //               ├─ InvalidStateTransitionException 409  e.g. approving a cancelled booking
+//               ├─ TooManyRequestsException        429  too many failed logins
 //               └─ DatabaseException               500  SQLite failure
 //                    └─ ConstraintViolationException 409 UNIQUE/FK/CHECK rule broken
 //
@@ -81,6 +82,12 @@ class InvalidStateTransitionException : public AppException {
 public:
     explicit InvalidStateTransitionException(const std::string& message)
         : AppException(409, "INVALID_STATE_TRANSITION", message) {}
+};
+
+class TooManyRequestsException : public AppException {
+public:
+    explicit TooManyRequestsException(const std::string& message)
+        : AppException(429, "TOO_MANY_REQUESTS", message) {}
 };
 
 class DatabaseException : public AppException {

@@ -4,9 +4,11 @@
 # Build targets
 #   sqlite3_lib  : SQLite compiled from the official amalgamation (static lib)
 #   crow_lib     : Crow + standalone Asio (header-only, INTERFACE target)
-#   crm_core     : all business logic (models, services, repositories, db).
-#                  It does NOT depend on Crow, so it can be unit-tested alone.
-#   crm_server   : the web server executable (main.cpp + HTTP routes)
+#   sodium_lib   : libsodium (password hashing, secure random numbers)
+#   crm_core     : all business logic (models, services, repositories, db,
+#                  security). It does NOT depend on Crow.
+#   crm_api      : HTTP route handlers (the only code that uses Crow)
+#   crm_server   : the web server executable (main.cpp)
 #   crm_tests    : GoogleTest unit tests (backend/tests)
 # =============================================================================
 cmake_minimum_required(VERSION 3.20)
@@ -77,6 +79,33 @@ FetchContent_Declare(sqlite3
 
 FetchContent_MakeAvailable(asio crow sqlite3)
 
+# --- libsodium (password hashing with Argon2id, secure random tokens) -------
+# Windows + MinGW: the official pre-built static library from libsodium.org.
+# URL_HASH pins the exact file: if the download ever changes, the build
+# stops instead of silently using something different.
+# Linux / macOS: the system package (apt install libsodium-dev / brew install libsodium).
+add_library(sodium_lib INTERFACE)
+if(MINGW)
+    FetchContent_Declare(sodium
+        URL https://download.libsodium.org/libsodium/releases/libsodium-1.0.20-mingw.tar.gz
+        URL_HASH SHA256=01FB81C10AE3D249BFE5890CE59544571469E16691994AB6702A531533C6D726
+        DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+        SOURCE_SUBDIR _no_cmake_)
+    FetchContent_MakeAvailable(sodium)
+    if(CMAKE_SIZEOF_VOID_P EQUAL 8)
+        set(SODIUM_ROOT ${sodium_SOURCE_DIR}/libsodium-win64)
+    else()
+        set(SODIUM_ROOT ${sodium_SOURCE_DIR}/libsodium-win32)
+    endif()
+    target_include_directories(sodium_lib SYSTEM INTERFACE ${SODIUM_ROOT}/include)
+    target_link_libraries(sodium_lib INTERFACE ${SODIUM_ROOT}/lib/libsodium.a advapi32)
+    target_compile_definitions(sodium_lib INTERFACE SODIUM_STATIC)
+else()
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(SODIUM REQUIRED IMPORTED_TARGET libsodium)
+    target_link_libraries(sodium_lib INTERFACE PkgConfig::SODIUM)
+endif()
+
 # --- SQLite ------------------------------------------------------------------
 add_library(sqlite3_lib STATIC ${sqlite3_SOURCE_DIR}/sqlite3.c)
 target_include_directories(sqlite3_lib SYSTEM PUBLIC ${sqlite3_SOURCE_DIR})
@@ -111,17 +140,23 @@ list(FILTER CRM_CORE_SOURCES EXCLUDE REGEX ".*/backend/src/routes/.*")
 
 add_library(crm_core STATIC ${CRM_CORE_SOURCES})
 target_include_directories(crm_core PUBLIC ${CMAKE_SOURCE_DIR}/backend/include)
-target_link_libraries(crm_core PUBLIC sqlite3_lib)
+target_link_libraries(crm_core PUBLIC sqlite3_lib sodium_lib)
 target_compile_options(crm_core PRIVATE ${CRM_WARNINGS})
 target_compile_definitions(crm_core PUBLIC
     CRM_VERSION="${PROJECT_VERSION}"
     CRM_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
-# crm_server = main.cpp + HTTP route handlers (the only code that knows Crow)
+# crm_api = the HTTP layer: route handlers + JSON helpers (the only code
+# that knows Crow). A library, so the tests can call the routes directly.
 file(GLOB_RECURSE CRM_ROUTE_SOURCES CONFIGURE_DEPENDS
      ${CMAKE_SOURCE_DIR}/backend/src/routes/*.cpp)
-add_executable(crm_server ${CMAKE_SOURCE_DIR}/backend/src/main.cpp ${CRM_ROUTE_SOURCES})
-target_link_libraries(crm_server PRIVATE crm_core crow_lib)
+add_library(crm_api STATIC ${CRM_ROUTE_SOURCES})
+target_link_libraries(crm_api PUBLIC crm_core crow_lib)
+target_compile_options(crm_api PRIVATE ${CRM_WARNINGS})
+
+# crm_server = main.cpp: reads the config, builds everything, starts Crow
+add_executable(crm_server ${CMAKE_SOURCE_DIR}/backend/src/main.cpp)
+target_link_libraries(crm_server PRIVATE crm_api)
 target_compile_options(crm_server PRIVATE ${CRM_WARNINGS})
 
 # -----------------------------------------------------------------------------
