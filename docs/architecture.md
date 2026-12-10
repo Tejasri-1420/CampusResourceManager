@@ -27,7 +27,7 @@ flowchart TB
     subgraph Server["crm_server.exe (one C++17 process)"]
         subgraph API["API layer: Crow"]
             R["Route handlers<br/>backend/src/routes/*.cpp"]
-            MW["AuthMiddleware<br/>(session cookie -> current User)"]
+            MW["currentUser() + SecurityHeaders middleware<br/>(session cookie -> current User; CSP and other headers)"]
         end
         subgraph BL["Business logic layer: crm_core"]
             S["Services<br/>Authentication, Booking, Inventory, Lab,<br/>Maintenance, Notification, Report"]

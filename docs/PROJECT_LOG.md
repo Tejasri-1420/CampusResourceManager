@@ -17,7 +17,7 @@ decided. Update it at the end of every work session.
 | 5b | Equipment, Labs (week schedule), Bookings, Maintenance and Users pages; permission-aware navigation; admin dialogs | ✅ done 2026-12-10. 240/240 tests pass. Every page checked in the browser as admin and student |
 | 6 | Usage/maintenance/inventory reports, ReportWriter hierarchy (CSV + aligned text), ReportArchive (std::ofstream), 4 report + export endpoints, Analytics & reports page, Audit log page | ✅ done 2026-12-10. 253/253 tests pass, 0 warnings. Charts, export download, archive file and audit entry checked in the browser |
 | 7 | Testing & debugging: authorization matrix (255 cases), robustness and injection tests, concurrency test, optimised-build test run, fresh-clone build, browser sweep of every page per role, security source scan, docs/testing.md | ✅ done 2026-12-10. 515/515 tests pass (Debug and Release), 0 warnings. 1 bug found and fixed |
-| 8 | Deployment & documentation: README, screenshots, demo video, report | ⏳ next |
+| 8 | Production build and deployment (Windows release bundle, Dockerfile + compose, GitHub Actions CI with Docker persistence test), secrets via .env, final README with 12 screenshots and diagrams, deployment guide, rehearsed demo guide + demo-activity script, project report, résumé text, version 1.0.0 | ✅ done 2026-12-10. 516/516 tests. 1 bug found while rehearsing the demo and fixed |
 
 ## Six-week roadmap
 
@@ -207,6 +207,19 @@ See `docs/architecture.md` §5 (D1–D10). Additions:
 - **2026-12-10: Bug found by the robustness tests.** `GET /api/equipment?labId=99`
   returned `[]` for a lab that doesn't exist; it now returns 404 like every
   other unknown id.
+
+- **2026-12-10: One program to deploy.** The C++ server also serves the
+  website, so deploying "frontend and backend" is one executable plus two
+  folders. Settings and secrets are environment variables (`AppConfig`),
+  supplied from a git-ignored `server.env` / `.env` file.
+- **2026-12-10: Docker verified by CI, not locally.** Docker isn't installed on
+  the development PC, so GitHub Actions builds the image on every push and
+  runs a smoke test that replaces the container and checks the data survived.
+- **2026-12-10: Rehearse the demo for real.** Walking through the demo guide on a
+  fresh database found a bug: a booking that had ended still counted towards
+  the student's 3-booking limit, because statuses were refreshed only by list
+  pages. `BookingService::create` now refreshes them before counting
+  (regression test added). The guide was corrected to the real button names.
 
 ## Known issues / notes
 

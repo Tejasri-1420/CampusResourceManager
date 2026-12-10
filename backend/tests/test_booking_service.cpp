@@ -135,6 +135,20 @@ TEST_F(BookingServiceTest, ActiveBookingLimitComesFromTheRole) {
     }
 }
 
+TEST_F(BookingServiceTest, FinishedBookingsDoNotCountTowardsTheLimit) {
+    // Regression test (found in Phase 8 while rehearsing the demo): booking #1
+    // ended on 20 Nov but stays APPROVED in the table until something marks it
+    // COMPLETED. It must not block new requests: on 22 Nov the student has NO
+    // active bookings, so three new ones are allowed.
+    const DateTime later = DateTime::parse("2026-11-22 08:00");
+    EXPECT_NO_THROW(bookings().create(*student, equipmentRequest(3, 1, "2026-11-25 10:00", "2026-11-25 11:00"), later));
+    EXPECT_NO_THROW(bookings().create(*student, equipmentRequest(3, 1, "2026-11-26 10:00", "2026-11-26 11:00"), later));
+    EXPECT_NO_THROW(bookings().create(*student, equipmentRequest(3, 1, "2026-11-27 10:00", "2026-11-27 11:00"), later));
+    EXPECT_EQ(context->bookings.getById(1).status(), BookingStatus::Completed);
+    EXPECT_THROW(bookings().create(*student, equipmentRequest(3, 1, "2026-11-28 10:00", "2026-11-28 11:00"), later),
+                 ValidationException);  // the 4th is still over the limit
+}
+
 // -------------------------------------------------------- approve / reject
 
 TEST_F(BookingServiceTest, FacultyApprovesStudentRequestsAndTheStudentIsNotified) {

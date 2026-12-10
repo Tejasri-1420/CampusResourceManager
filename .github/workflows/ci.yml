@@ -1,0 +1,86 @@
+# .github/workflows/ci.yml
+#
+# Continuous integration: on every push and pull request, GitHub's own Linux
+# machines
+#   1. build the project with GCC and run all GoogleTest tests, and
+#   2. build the Docker image, start it, use the API, restart it and check
+#      that the data is still there (database persistence) and that the
+#      first admin came from environment variables (secrets).
+# The green/red badge in the README shows the result of the latest run.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux-build-and-test:
+    name: Linux build + tests (GCC)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools and libsodium
+        run: sudo apt-get update && sudo apt-get install -y ninja-build libsodium-dev
+      - name: Configure
+        run: cmake --preset dev
+      - name: Build
+        run: cmake --build --preset dev
+      - name: Run tests
+        run: ctest --preset dev -j 4
+
+  docker-smoke-test:
+    name: Docker image + persistence check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build -t campus-resource-manager:ci .
+      - name: Start, use the API, restart, check the data survived
+        run: |
+          set -euo pipefail
+          IMAGE=campus-resource-manager:ci
+          ADMIN=ci-admin@campus.edu
+          PASSWORD=CiPassword2026
+          JSON='Content-Type: application/json'
+
+          wait_healthy() {
+            for i in $(seq 1 30); do
+              curl -fsS http://localhost:8080/api/health > /dev/null && return 0
+              sleep 1
+            done
+            docker logs crm; return 1
+          }
+          login() {
+            curl -fsS -c cookies.txt -H "$JSON" \
+              -d "{\"email\":\"$ADMIN\",\"password\":\"$PASSWORD\"}" \
+              http://localhost:8080/api/auth/login > /dev/null
+          }
+
+          echo "--- first start: the admin comes from environment variables"
+          docker volume create crm-data
+          docker run -d --name crm -p 8080:8080 -v crm-data:/app/data \
+            -e CRM_ADMIN_EMAIL=$ADMIN -e CRM_ADMIN_PASSWORD=$PASSWORD $IMAGE
+          wait_healthy
+          login
+          curl -fsS -b cookies.txt -H "$JSON" \
+            -d '{"code":"CI-LAB","name":"Lab created by CI","capacity":12}' \
+            http://localhost:8080/api/labs
+          echo
+          echo "--- the website is served too"
+          curl -fsS http://localhost:8080/ | grep -qi '<html'
+
+          echo "--- restart with a NEW container, same volume, no admin variables"
+          docker rm -f crm
+          docker run -d --name crm -p 8080:8080 -v crm-data:/app/data $IMAGE
+          wait_healthy
+          login
+          curl -fsS -b cookies.txt http://localhost:8080/api/labs | grep -q 'CI-LAB'
+          echo "Data survived the restart."
+
+          echo "--- unauthenticated access is refused"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/labs)" = "401"
+          docker logs crm | tail -n 20

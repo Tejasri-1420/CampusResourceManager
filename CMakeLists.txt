@@ -14,7 +14,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(CampusResourceManager
-        VERSION 0.1.0
+        VERSION 1.0.0
         DESCRIPTION "Campus Resource & Lab Operations Manager"
         LANGUAGES C CXX)
 

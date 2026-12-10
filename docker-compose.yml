@@ -1,0 +1,17 @@
+# docker-compose.yml - run the app with one command:
+#   cp .env.example .env      (then fill in CRM_ADMIN_EMAIL / CRM_ADMIN_PASSWORD)
+#   docker compose up -d --build
+#   open http://localhost:8080
+services:
+  app:
+    build: .
+    image: campus-resource-manager:1.0.0
+    ports:
+      - "8080:8080"
+    env_file: .env            # secrets stay in .env, which git ignores
+    volumes:
+      - crm-data:/app/data    # database, logs and exported reports survive restarts
+    restart: unless-stopped
+
+volumes:
+  crm-data:

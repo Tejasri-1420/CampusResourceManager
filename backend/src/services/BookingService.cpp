@@ -86,6 +86,11 @@ Booking BookingService::create(const User& actor, const BookingRequest& request,
     if (request.resourceType == ResourceType::Equipment && slot.durationMinutes() > kMaxEquipmentMinutes) {
         throw ValidationException("Equipment can be booked for at most 3 days at a time");
     }
+    // Bring statuses up to date first: a booking that has already ended (or a
+    // request whose start passed unapproved) is no longer "active", even if
+    // no list page has marked it COMPLETED / CANCELLED yet.
+    completeFinished(now);
+    expireStaleRequests(now);
     if (bookings_.countActiveForUser(actor.id()) >= actor.maxActiveBookings()) {
         throw ValidationException("You already have " + std::to_string(actor.maxActiveBookings()) +
                                   " active bookings, the limit for " + actor.roleName() + " accounts");

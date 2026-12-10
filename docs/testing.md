@@ -1,6 +1,6 @@
 # Testing
 
-**515 automated tests, all passing** in both the Debug build and the optimised
+**516 automated tests, all passing** in both the Debug build and the optimised
 Release build (Phase 7, 2026-12-10). The framework is **GoogleTest 1.15.2**,
 downloaded automatically by CMake.
 
@@ -95,8 +95,9 @@ Every test gets its **own fresh in-memory SQLite database** loaded with
 | Check | Result |
 |---|---|
 | Release build (`-O3`) | 0 warnings in our code. SQLite's own file is compiled with `-w` because GCC reports a known false positive in it |
-| All tests on the optimised build | 515/515 pass (`release-tests` preset) |
+| All tests on the optimised build | 516/516 pass (`release-tests` preset) |
 | Fresh clone from GitHub → configure → build → test | Passes on a clean folder (see PROJECT_LOG) |
+| Linux build + all tests | GitHub Actions on every push (`.github/workflows/ci.yml`) |
 | Browser sweep: every page as every role | 33 page visits: pages a role may use load with no errors; the others show "no access"; no console errors |
 | Source scan | No `innerHTML`/`eval`/inline scripts in the frontend; every SQL value is bound with `?`; no `system`/`strcpy`/`sprintf`/`rand` in the backend; no secrets or databases in git |
 
@@ -106,3 +107,4 @@ Every test gets its **own fresh in-memory SQLite database** loaded with
 |---|---|---|
 | `GET /api/equipment?labId=<unknown>` returned an empty list instead of 404 | `RobustnessTest.BadPathAndQueryValuesAreRejectedCleanly` | `InventoryService::listByLab` now checks the lab exists |
 | Release build warning inside SQLite | release build | warnings off for the third-party target only |
+| Finished bookings still counted towards a student's 3-booking limit until a list page refreshed their status | rehearsing the demo (Phase 8) | `BookingService::create` refreshes statuses before counting; regression test `BookingServiceTest.FinishedBookingsDoNotCountTowardsTheLimit` |
