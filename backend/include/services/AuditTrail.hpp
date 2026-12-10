@@ -26,6 +26,12 @@ public:
         repository_.append(entry);
     }
 
+    // OVERLOAD for actions that aren't about one particular record (e.g. an export).
+    void record(const models::User& actor, const std::string& action, const std::string& details) {
+        models::AuditLog entry(0, actor.id(), action, "", std::nullopt, details);
+        repository_.append(entry);
+    }
+
     // Newest first. There is deliberately no way to edit or delete entries.
     std::vector<models::AuditLog> recent(const models::User& actor, int limit) const {
         actor.require(models::Permission::ViewAuditLog);

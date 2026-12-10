@@ -7,6 +7,7 @@
 //   4. optional first-run setup (demo passwords, first admin account)
 //   5. register the HTTP routes and start the Crow server
 // All real work happens in crm_core (business logic) and crm_api (routes).
+#include <filesystem>
 #include <iostream>
 
 #include "core/AppConfig.hpp"
@@ -50,6 +51,8 @@ int main() {
         routeSettings.frontendDir = config.frontendDir();
         routeSettings.secureCookies = config.secureCookies();
         routeSettings.sessionLifetime = security.sessionLifetime;
+        // data/logs -> data/reports (next to the log folder)
+        routeSettings.reportsDir = (std::filesystem::path(config.logDir()).parent_path() / "reports").u8string();
         crm::routes::registerAllRoutes(app, context, routeSettings);
 
         std::cout << "Frontend folder : " << config.frontendDir() << '\n'

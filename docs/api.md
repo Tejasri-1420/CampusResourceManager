@@ -5,9 +5,8 @@ bodies are JSON. Requests with a body **must** send
 `Content-Type: application/json`, or they get 400. This also blocks
 cross-site form posts (CSRF).
 
-Status: **Phase 4b**. Every endpoint below is implemented and tested
-(`backend/tests/test_api_auth.cpp`, `test_api_resources.cpp`). Report and
-CSV-export endpoints arrive in Phase 6.
+Status: **Phase 6**. All 46 endpoints below are implemented and tested
+(`backend/tests/test_api_*.cpp`, `test_reports.cpp`, `test_report_exports.cpp`).
 
 Every data-changing request (POST/PUT/DELETE except logout) must send a
 JSON body, even if it is just `{}`.
@@ -189,7 +188,27 @@ is accepted, assigned, started or resolved (to the reporter).
 | `GET /api/reports/lab-utilization?days=30` | `VIEW_ANALYTICS` | `{from, days, labs:[{labId,code,name,bookedMinutes,availableMinutes,percent}]}`. The share of each active lab's opening hours used by approved/completed bookings, highest first |
 | `GET /api/audit?limit=20` | `VIEW_AUDIT_LOG` | `{entries:[{id,userName,action,entityType,entityId,details,createdAt}]}`, newest first (max 200) |
 
-The usage, maintenance and inventory reports and CSV export arrive in Phase 6.
+### Reports (`VIEW_ANALYTICS`)
+
+Periods use `?from=YYYY-MM-DD&to=YYYY-MM-DD` (whole days, inclusive, at most
+366 days). The default is the last 30 days including today.
+
+| Method & path | Result |
+|---|---|
+| `GET /api/reports/usage` | `{from, to, labs:[utilization rows], equipment:[{id,assetTag,name,category,labName,bookings,unitHours}], bookingsByStatus, bookingsPerDay:[{date,count}]}`. Equipment is sorted by unit-hours (units × hours reserved by approved/completed bookings inside the period). Every day of the period is listed, and rejected/cancelled requests don't count as demand |
+| `GET /api/reports/maintenance` | `{from, to, reported, closed, averageResolutionHours, byPriority, byStatus, averageHoursByPriority, technicians:[{id,name,closedInPeriod,openNow}], mostReportedEquipment:[{name,tickets}]}` |
+| `GET /api/reports/inventory` | `{items:[{id,assetTag,name,category,labCode,quantityTotal,unitsInUse,availableNow,effectiveStatus,openTickets}], categories:[{category,items,units,availableNow,outOfService}]}` |
+
+### Exports (`EXPORT_REPORTS`; the audit log also needs `VIEW_AUDIT_LOG`)
+
+`GET /api/reports/{usage|maintenance|inventory|audit}/export?format=csv|txt&from=&to=`
+
+The response is the file itself (`Content-Disposition: attachment`):
+- **csv**: `text/csv`, RFC 4180 (CRLF line endings), formula cells neutralised.
+- **txt**: `text/plain`, a printable report with aligned columns.
+
+A copy is saved on the server in `data/reports/` (next to `CRM_LOG_DIR`), and a
+`REPORT_EXPORTED` entry is written to the audit log.
 
 Pending requests that were not approved before their start time are
 cancelled automatically, with the note "Expired: …", and the requester is

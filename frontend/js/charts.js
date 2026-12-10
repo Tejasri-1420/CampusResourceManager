@@ -53,7 +53,29 @@ export async function barChart(container, labels, values, { suffix = "", max, la
   });
 }
 
-export async function doughnutChart(container, labels, values) {
+export async function lineChart(container, labels, values, { label = "" } = {}) {
+  const Chart = await loadChartJs();
+  const muted = token("--text-muted");
+  return new Chart(canvasIn(container), {
+    type: "line",
+    data: {
+      labels,
+      datasets: [{ label, data: values, borderColor: token("--accent"), backgroundColor: token("--accent-soft"),
+                   fill: true, tension: 0.3, pointRadius: 2 }],
+    },
+    options: {
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: muted, maxRotation: 0, autoSkip: true, maxTicksLimit: 10 }, grid: { display: false } },
+        y: { beginAtZero: true, ticks: { color: muted, precision: 0 }, grid: { color: token("--border") } },
+      },
+    },
+  });
+}
+
+// colours: CSS token names, one per slice (default: critical → low palette)
+export async function doughnutChart(container, labels, values, colours = ["--danger", "--warning", "--info", "--text-faint"]) {
   const Chart = await loadChartJs();
   return new Chart(canvasIn(container), {
     type: "doughnut",
@@ -61,7 +83,7 @@ export async function doughnutChart(container, labels, values) {
       labels,
       datasets: [{
         data: values,
-        backgroundColor: [token("--danger"), token("--warning"), token("--info"), token("--text-faint")],
+        backgroundColor: colours.map(token),
         borderColor: token("--surface"),
         borderWidth: 3,
       }],

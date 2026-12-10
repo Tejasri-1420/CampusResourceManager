@@ -13,7 +13,6 @@ import { api } from "./api.js";
 import { h, icon, initials, badge, toast, onDataChanged } from "./dom.js";
 
 // `requires`: the item is only shown to roles with that permission.
-// (Phase 6 adds Analytics & reports.)
 const NAV = [
   { section: "Overview" },
   { id: "dashboard", href: "/pages/dashboard.html", label: "Dashboard", icon: "dashboard" },
@@ -25,6 +24,8 @@ const NAV = [
   { id: "maintenance", href: "/pages/maintenance.html", label: "Maintenance", icon: "wrench" },
   { section: "Administration", requires: "MANAGE_USERS" },
   { id: "users", href: "/pages/users.html", label: "Users", icon: "users", requires: "MANAGE_USERS" },
+  { id: "analytics", href: "/pages/analytics.html", label: "Analytics & reports", icon: "chart", requires: "VIEW_ANALYTICS" },
+  { id: "audit", href: "/pages/audit.html", label: "Audit log", icon: "shield", requires: "VIEW_AUDIT_LOG" },
   { section: "Account" },
   { id: "profile", href: "/pages/profile.html", label: "Profile & security", icon: "user" },
 ];

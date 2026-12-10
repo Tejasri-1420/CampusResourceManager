@@ -4,12 +4,12 @@ A full-stack web application for managing college laboratories, equipment
 bookings, faculty approvals and maintenance — with a **C++17** backend
 (Crow + SQLite) and an HTML/CSS/JavaScript frontend.
 
-> 🚧 Under active development. Current state: **Phase 5 complete**. The C++
-> backend (42 REST endpoints, 240 passing tests) and the full web app are
-> done: login/registration, role dashboards, and Equipment, Laboratories
-> (week schedule), Bookings, Maintenance, Users, Notifications and Profile
-> pages. Analytics reports and CSV export are next. See
-> [docs/PROJECT_LOG.md](docs/PROJECT_LOG.md).
+> Current state: **Phase 6 complete: all features are built.** C++17 backend
+> (46 REST endpoints, 253 passing tests) and a full web app: role dashboards,
+> equipment, labs with schedules, bookings with approvals, priority
+> maintenance, notifications, users, analytics with charts, CSV/TXT report
+> exports and the audit log. Phases 7–8 (final testing, deployment,
+> documentation) remain. See [docs/PROJECT_LOG.md](docs/PROJECT_LOG.md).
 
 ## Problem
 

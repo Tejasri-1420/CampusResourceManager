@@ -29,6 +29,7 @@ struct RouteSettings {
     std::string frontendDir;
     bool secureCookies = false;               // add the `Secure` flag (HTTPS only)
     std::chrono::hours sessionLifetime{8};
+    std::string reportsDir = "data/reports";  // where exported reports are archived
 };
 
 void registerSystemRoutes(HttpApp& app, core::ApplicationContext& context, const RouteSettings& settings);
@@ -38,7 +39,7 @@ void registerInventoryRoutes(HttpApp& app, core::ApplicationContext& context);  
 void registerBookingRoutes(HttpApp& app, core::ApplicationContext& context);
 void registerMaintenanceRoutes(HttpApp& app, core::ApplicationContext& context);
 void registerNotificationRoutes(HttpApp& app, core::ApplicationContext& context);
-void registerReportRoutes(HttpApp& app, core::ApplicationContext& context);  // reports + audit
+void registerReportRoutes(HttpApp& app, core::ApplicationContext& context, const RouteSettings& settings);  // reports + audit
 void registerStaticRoutes(HttpApp& app, const RouteSettings& settings);  // "/" and the "/<path>" catch-all
 
 // Registers all of the above, with the catch-all LAST.

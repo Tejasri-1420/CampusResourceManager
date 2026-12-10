@@ -133,6 +133,19 @@ Paths are relative to `backend/include/` (headers) or `backend/src/` (.cpp).
 | Runtime polymorphism driving a rule | `BookingService::create()` uses the virtual `actor.maxActiveBookings()` | | `BookingServiceTest.ActiveBookingLimitComesFromTheRole` |
 | STL algorithm with a lambda | `std::copy_if` + `std::back_inserter` in `BookingService::listPendingApprovals()` | | `BookingServiceTest.ListsRespectRoles` |
 
+## Further uses added in Phase 6 (reports and exports)
+
+| Topic | Where | How | Proof |
+|---|---|---|---|
+| Abstract class + runtime polymorphism (second hierarchy) | `services/ReportWriter.hpp`: abstract `ReportWriter` with pure virtual `write()`, `extension()`, `contentType()`; `CsvReportWriter` and `TextReportWriter` derive from it; `ReportService::exportReport()` only holds a `std::unique_ptr<ReportWriter>` | the output format is chosen at runtime | `ReportWriterTest.FactoryPicksTheSubclassAtRuntime` |
+| Factory function returning `unique_ptr<Base>` | `ReportWriter::forFormat("csv"/"txt")` (static member function) | dynamic memory owned by a smart pointer | same |
+| Formatted output (`<iomanip>`) | `TextReportWriter::write()`: `std::setw`, `std::left`, `std::right` align every column; `formatNumber()`: `std::fixed` + `std::setprecision` | | `ReportWriterTest.TextAlignsColumnsWithSetw`, `FormatNumberUsesFixedPrecision` |
+| Stream classes: one function, many streams | `write(const ReportTable&, std::ostream&)` fills a `std::ostringstream` (HTTP download) and is tested with `std::ostringstream`; `ReportArchive` writes with `std::ofstream` | | `ReportArchiveTest.SavesTheFileAndCannotEscapeTheFolder` |
+| File output (binary mode, exceptions on) | `services/ReportArchive.cpp`: `std::ofstream` opened with `std::ios::binary \| std::ios::trunc`, `exceptions(failbit \| badbit)`, `ios_base::failure` translated to `runtime_error` | archived copy of every export | `ReportExportApiTest.ExportDownloadsArchivesAndAudits` |
+| Function overloading (member) | `AuditTrail::record(actor, action, entityType, entityId, details)` and `record(actor, action, details)` | | `ReportExportApiTest.ExportDownloadsArchivesAndAudits` |
+| Function templates over enums | `ReportRoutes.cpp`: `countsJson<Enum>()` and `numbersJson<Enum>()` | | `ReportExportApiTest.ReportEndpoints` |
+| STL `std::map` as an accumulator | `ReportService::usage()/maintenance()/inventory()`: `std::map<long long, EquipmentUsage>`, `std::map<Priority, std::pair<double,int>>` with structured bindings | | `ReportsTest.*` |
+
 ## Further uses added in Phase 5a (analytics for the dashboards)
 
 | Topic | Where | How | Proof |

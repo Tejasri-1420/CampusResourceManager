@@ -22,6 +22,6 @@ ApplicationContext::ApplicationContext(database::Database& database, const Secur
       labService(labs, bookings, auditTrail),
       bookingService(database, bookings, equipment, labs, notificationService, auditTrail),
       maintenanceService(database, maintenance, equipment, users, notificationService, auditTrail),
-      reportService(labs, equipment, bookings, maintenance, users) {}
+      reportService(labs, equipment, bookings, maintenance, users, audit) {}
 
 }  // namespace crm::core

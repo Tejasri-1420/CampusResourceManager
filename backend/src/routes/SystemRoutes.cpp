@@ -110,7 +110,7 @@ void registerAllRoutes(HttpApp& app, core::ApplicationContext& context, const Ro
     registerBookingRoutes(app, context);
     registerMaintenanceRoutes(app, context);
     registerNotificationRoutes(app, context);
-    registerReportRoutes(app, context);
+    registerReportRoutes(app, context, settings);
     // MUST be last: when two routes match a URL, Crow uses the one that was
     // registered FIRST, so the "/<path>" catch-all would otherwise hide
     // every GET route registered after it.

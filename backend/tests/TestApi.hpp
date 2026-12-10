@@ -24,6 +24,7 @@ protected:
         app.loglevel(crow::LogLevel::Warning);
         routes::RouteSettings settings;
         settings.frontendDir = (std::filesystem::path(CRM_SOURCE_DIR) / "frontend").u8string();
+        settings.reportsDir = reportsDir().u8string();  // exports go to a temp folder, not the project
         routes::registerAllRoutes(app, *context, settings);
         app.validate();  // builds Crow's routing table
     }
@@ -67,6 +68,12 @@ protected:
     static std::string futureTime(int days, int hour) {
         const models::DateTime moment = models::DateTime::now().startOfDay() + days * 24LL * 60 + hour * 60LL;
         return moment.toString('T');
+    }
+
+    // One folder per test, so tests running in parallel never share files.
+    static std::filesystem::path reportsDir() {
+        return std::filesystem::temp_directory_path() /
+               (std::string("crm_reports_") + ::testing::UnitTest::GetInstance()->current_test_info()->name());
     }
 
     routes::HttpApp app;

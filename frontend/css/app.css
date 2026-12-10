@@ -274,6 +274,7 @@ table.table { width: 100%; border-collapse: collapse; }
                    color: var(--accent); font-size: 0.72rem; }
 
 .cell-title { font-weight: 550; }
+.nowrap { white-space: nowrap; }
 .cell-sub { color: var(--text-muted); font-size: 0.8rem; }
 .cell-actions { text-align: right; white-space: nowrap; }
 .cell-actions .btn + .btn { margin-left: var(--space-1); }

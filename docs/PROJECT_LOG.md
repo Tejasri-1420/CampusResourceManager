@@ -15,8 +15,8 @@ decided. Update it at the end of every work session.
 | 4b | Inventory, Lab, Booking, Maintenance, Notification services + 30 REST endpoints (39 in total) | ✅ done 2026-12-10. 231/231 tests pass (also with `-j 8`), 0 compiler warnings. Booking → approval → notification and maintenance flows verified on the live server |
 | 5a | Design system, app shell, login/register, role dashboards (13 widgets), notifications, profile; ReportService summary + lab utilization, audit feed; request expiry | ✅ done 2026-12-10. 239/239 tests pass. Checked in a browser as admin, student, faculty and technician (book → approve flow), at desktop and phone width |
 | 5b | Equipment, Labs (week schedule), Bookings, Maintenance and Users pages; permission-aware navigation; admin dialogs | ✅ done 2026-12-10. 240/240 tests pass. Every page checked in the browser as admin and student |
-| 6 | Analytics page, usage/maintenance/inventory reports, CSV export, audit-log page | ⏳ next |
-| 7 | Testing & debugging: full test suite, API authorization tests | ⏳ |
+| 6 | Usage/maintenance/inventory reports, ReportWriter hierarchy (CSV + aligned text), ReportArchive (std::ofstream), 4 report + export endpoints, Analytics & reports page, Audit log page | ✅ done 2026-12-10. 253/253 tests pass, 0 warnings. Charts, export download, archive file and audit entry checked in the browser |
+| 7 | Testing & debugging: full test suite, API authorization tests | ⏳ next |
 | 8 | Deployment & documentation: README, screenshots, demo video, report | ⏳ |
 
 ## Six-week roadmap
@@ -181,6 +181,20 @@ See `docs/architecture.md` §5 (D1–D10). Additions:
 - **2026-12-10: Navigation follows permissions.** Menu items and whole
   sections are hidden when the role lacks the permission, and pages opened
   directly show a "no access" message. The server still enforces everything.
+
+- **2026-12-10: One report table, many output formats.** Each report is
+  built once as a `ReportTable` (data); an abstract `ReportWriter`
+  (`CsvReportWriter`, `TextReportWriter`) is chosen at runtime by
+  `?format=`. Adding PDF/Excel later only needs one more subclass.
+- **2026-12-10: Exports are archived and audited.** Every download is also
+  written to `data/reports/` with `std::ofstream` (`ReportArchive`, using the
+  file name only, so there's no path traversal) and logged as `REPORT_EXPORTED`.
+- **2026-12-10: Report definitions.** Utilization = approved + completed lab
+  minutes inside the period ÷ opening minutes. Equipment usage = units × hours.
+  Demand per day = requests starting that day, excluding rejected and
+  cancelled. Average time to fix = tickets reported AND closed in the period.
+- **2026-12-10: CSV follows RFC 4180** (CRLF line endings, quoted fields)
+  so Excel opens it cleanly; formula cells are neutralised.
 
 ## Known issues / notes
 
