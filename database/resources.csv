@@ -1,0 +1,13 @@
+kind,code,name,location,category,units,seats
+LAB,CSL-101,Programming Lab,Block A,,1,60
+LAB,CSL-102,Networks Lab,Block A,,1,40
+LAB,ECL-201,Electronics Lab,Block B,,1,36
+LAB,IOT-301,IoT & Embedded Lab,Block C,,1,30
+EQUIPMENT,OSC-001,Digital Oscilloscope,ECL-201,Electronics,6,0
+EQUIPMENT,MM-001,Digital Multimeter,ECL-201,Electronics,20,0
+EQUIPMENT,ARD-001,Arduino Uno Kit,IOT-301,Microcontrollers,25,0
+EQUIPMENT,RPI-001,Raspberry Pi 4 Kit,IOT-301,Microcontrollers,12,0
+EQUIPMENT,RTR-001,Cisco Router 2901,CSL-102,Networking,6,0
+EQUIPMENT,PRJ-001,Epson Projector,Store room,AV,3,0
+EQUIPMENT,CAM-001,DSLR Camera,Store room,AV,2,0
+EQUIPMENT,3DP-001,3D Printer,IOT-301,Fabrication,1,0

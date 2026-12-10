@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>LabOps - Maintenance</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+    <h1>LabOps</h1>
+    <nav id="menu"></nav>
+    <div id="user-box" class="user-box"></div>
+</header>
+
+<main>
+    <div id="message" class="message"></div>
+
+    <section class="card hidden" id="queue-card">
+        <h2>Repair queue</h2>
+        <p class="muted">Most urgent first. Tickets with the same priority are in the order they were reported.</p>
+        <p><button type="button" id="take-next">Take next ticket</button></p>
+        <table>
+            <thead><tr><th>#</th><th>Item</th><th>Problem</th><th>Priority</th><th>Status</th><th>Technician</th><th>Reported</th><th></th></tr></thead>
+            <tbody id="queue"></tbody>
+        </table>
+    </section>
+
+    <section class="card">
+        <h2>Problems I reported</h2>
+        <p class="muted">To report a new problem, use the form on the <a href="resources.html">Equipment &amp; labs</a> page.</p>
+        <table>
+            <thead><tr><th>#</th><th>Item</th><th>Problem</th><th>Priority</th><th>Status</th><th>Work done</th></tr></thead>
+            <tbody id="mine"></tbody>
+        </table>
+    </section>
+</main>
+
+<script src="common.js"></script>
+<script>
+    let currentUser;
+
+    async function load() {
+        const mine = await api("GET", "/api/tickets/mine");
+        fillTable("mine", mine, t => [t.id, t.resource, t.problem, badge(t.priority), badge(t.status), t.resolution]);
+
+        if (currentUser.canRepair) {
+            const queue = await api("GET", "/api/tickets/queue");
+            fillTable("queue", queue, t => [
+                t.id, t.resource, t.problem, badge(t.priority), badge(t.status), t.technician,
+                t.reportedAt, buttonsFor(t),
+            ]);
+        }
+    }
+
+    function buttonsFor(t) {
+        const escalate = t.priority !== "CRITICAL" ? makeButton("Escalate", () => act(t.id, "escalate"), "small grey") : null;
+        if (t.status === "OPEN") return group(makeButton("Accept", () => act(t.id, "accept"), "small"), escalate);
+        const mineOrAdmin = t.technicianId === currentUser.id || currentUser.canManage;
+        return group(mineOrAdmin ? makeButton("Resolve", () => resolve(t.id), "small") : null, escalate);
+    }
+
+    async function act(id, action, body) {
+        await api("POST", "/api/tickets/" + id + "/" + action, body);
+        const done = { accept: "accepted", escalate: "escalated", resolve: "resolved" };
+        showMessage("Ticket #" + id + " " + done[action] + ".");
+        await load();
+    }
+
+    async function resolve(id) {
+        const workDone = prompt("What did you do?");
+        if (!workDone) return;
+        const repaired = confirm("Is it working again?\n\nOK = repaired, back in service\nCancel = can't be repaired, retire it");
+        await act(id, "resolve", { workDone: workDone, repaired: repaired });
+    }
+
+    document.getElementById("take-next").addEventListener("click", function () {
+        run(async function () {
+            const t = await api("POST", "/api/tickets/next");
+            showMessage("You took ticket #" + t.id + ": " + t.resource + " (" + t.priority + ")");
+            await load();
+        });
+    });
+
+    run(async function () {
+        currentUser = await startPage("maintenance.html");
+        if (currentUser.canRepair) document.getElementById("queue-card").classList.remove("hidden");
+        await load();
+    });
+</script>
+</body>
+</html>

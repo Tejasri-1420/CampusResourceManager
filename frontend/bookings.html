@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>LabOps - Bookings</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+    <h1>LabOps</h1>
+    <nav id="menu"></nav>
+    <div id="user-box" class="user-box"></div>
+</header>
+
+<main>
+    <div id="message" class="message"></div>
+
+    <section class="card hidden" id="approvals-card">
+        <h2>Waiting for approval</h2>
+        <table>
+            <thead><tr><th>#</th><th>Student</th><th>What</th><th>Qty</th><th>When</th><th>Purpose</th><th></th></tr></thead>
+            <tbody id="pending"></tbody>
+        </table>
+    </section>
+
+    <section class="card">
+        <h2>My bookings</h2>
+        <table>
+            <thead><tr><th>#</th><th>What</th><th>Qty</th><th>When</th><th>Status</th><th>Note</th><th></th></tr></thead>
+            <tbody id="mine"></tbody>
+        </table>
+    </section>
+</main>
+
+<script src="common.js"></script>
+<script>
+    let currentUser;
+
+    function when(b) { return b.start + " to " + b.end.slice(11); }
+
+    async function load() {
+        const mine = await api("GET", "/api/bookings");
+        fillTable("mine", mine, b => [
+            b.id, b.resource, b.quantity, when(b),
+            b.finished && b.status === "APPROVED" ? badge("FINISHED") : badge(b.status),
+            b.note,
+            (!b.finished && (b.status === "PENDING" || b.status === "APPROVED"))
+                ? makeButton("Cancel", () => act(b.id, "cancel"), "small grey") : "",
+        ]);
+
+        if (currentUser.canApprove) {
+            const pending = await api("GET", "/api/bookings/pending");
+            fillTable("pending", pending, b => [
+                b.id, b.user, b.resource, b.quantity, when(b), b.purpose,
+                group(makeButton("Approve", () => act(b.id, "approve"), "small"),
+                      makeButton("Reject", () => reject(b.id), "small red")),
+            ]);
+        }
+    }
+
+    async function act(id, action, body) {
+        await api("POST", "/api/bookings/" + id + "/" + action, body);
+        const done = { approve: "approved", reject: "rejected", cancel: "cancelled" };
+        showMessage("Booking #" + id + " " + done[action] + ".");
+        await load();
+    }
+
+    async function reject(id) {
+        const reason = prompt("Why is this request rejected? The student will see this.");
+        if (reason) await act(id, "reject", { reason: reason });
+    }
+
+    run(async function () {
+        currentUser = await startPage("bookings.html");
+        if (currentUser.canApprove) document.getElementById("approvals-card").classList.remove("hidden");
+        await load();
+    });
+</script>
+</body>
+</html>

@@ -3,42 +3,12 @@
   "configurePresets": [
     {
       "name": "dev",
-      "displayName": "Debug (Ninja)",
+      "displayName": "Debug build with tests",
       "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/dev",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug",
-        "CRM_BUILD_TESTS": "ON"
-      }
-    },
-    {
-      "name": "release",
-      "displayName": "Release (Ninja)",
-      "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/release",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release",
-        "CRM_BUILD_TESTS": "OFF"
-      }
-    },
-    {
-      "name": "release-tests",
-      "displayName": "Release + tests (checks the optimised build)",
-      "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/release-tests",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release",
-        "CRM_BUILD_TESTS": "ON"
-      }
+      "binaryDir": "${sourceDir}/build",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
     }
   ],
-  "buildPresets": [
-    { "name": "dev", "configurePreset": "dev" },
-    { "name": "release", "configurePreset": "release" },
-    { "name": "release-tests", "configurePreset": "release-tests" }
-  ],
-  "testPresets": [
-    { "name": "dev", "configurePreset": "dev", "output": { "outputOnFailure": true } },
-    { "name": "release-tests", "configurePreset": "release-tests", "output": { "outputOnFailure": true } }
-  ]
+  "buildPresets": [{ "name": "dev", "configurePreset": "dev" }],
+  "testPresets": [{ "name": "dev", "configurePreset": "dev", "output": { "outputOnFailure": true } }]
 }

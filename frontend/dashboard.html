@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>LabOps - Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+    <h1>LabOps</h1>
+    <nav id="menu"></nav>
+    <div id="user-box" class="user-box"></div>
+</header>
+
+<main>
+    <div id="message" class="message"></div>
+
+    <section class="card">
+        <h2 id="welcome">Welcome</h2>
+        <p id="role-help" class="muted"></p>
+        <div class="tiles">
+            <div class="tile"><div class="number" id="available">-</div>items available</div>
+            <div class="tile"><div class="number" id="damaged">-</div>out of service</div>
+            <div class="tile"><div class="number" id="pendingBookings">-</div>bookings waiting for approval</div>
+            <div class="tile"><div class="number" id="openTickets">-</div>open repair tickets</div>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>My upcoming bookings</h2>
+        <table>
+            <thead><tr><th>What</th><th>Qty</th><th>When</th><th>Status</th></tr></thead>
+            <tbody id="upcoming"></tbody>
+        </table>
+    </section>
+</main>
+
+<script src="common.js"></script>
+<script>
+    const roleHelp = {
+        STUDENT: "Book equipment for your lab work. A faculty member approves each request.",
+        FACULTY: "Reserve labs and equipment, and approve your students' requests.",
+        TECHNICIAN: "Work through the repair queue on the Maintenance page.",
+        ADMIN: "You can do everything, including adding equipment, labs and users.",
+    };
+
+    run(async function () {
+        const user = await startPage("dashboard.html");
+        document.getElementById("welcome").textContent = "Welcome, " + user.name;
+        document.getElementById("role-help").textContent = roleHelp[user.role];
+
+        const summary = await api("GET", "/api/summary");
+        for (const key of ["available", "damaged", "pendingBookings", "openTickets"]) {
+            document.getElementById(key).textContent = summary[key];
+        }
+
+        const bookings = await api("GET", "/api/bookings");
+        const upcoming = bookings.filter(b => !b.finished && (b.status === "PENDING" || b.status === "APPROVED")).reverse(); // soonest first
+        fillTable("upcoming", upcoming, b => [b.resource, b.quantity, b.start + " to " + b.end.slice(11), badge(b.status)]);
+    });
+</script>
+</body>
+</html>

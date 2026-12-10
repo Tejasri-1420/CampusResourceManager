@@ -1,359 +1,191 @@
 # LabOps: Campus Resource & Lab Operations Manager
 
-[![CI](https://github.com/Tejasri-1420/CampusResourceManager/actions/workflows/ci.yml/badge.svg)](https://github.com/Tejasri-1420/CampusResourceManager/actions/workflows/ci.yml)
-![C++17](https://img.shields.io/badge/C%2B%2B-17-blue)
-![SQLite](https://img.shields.io/badge/database-SQLite-informational)
-![Tests](https://img.shields.io/badge/tests-516%20passing-brightgreen)
+A web application for booking college lab equipment and labs, approving
+requests, and repairing broken equipment. The server is written in **C++17**
+using object-oriented programming; the website is plain HTML, CSS and JavaScript.
 
-A full-stack web application that replaces paper registers and spreadsheets
-for college laboratories. Students and faculty book labs and equipment without
-double bookings, faculty approve requests, technicians work through a
-priority-ordered repair queue, and administrators see utilization reports
-and a tamper-proof audit trail.
+IT23304 Object Oriented Programming - major project.
 
-The backend is **object-oriented C++17** (Crow web framework + SQLite); the
-frontend is plain **HTML, CSS and JavaScript**. Built as the major project for
-the IT23304 *Object Oriented Programming* course: every syllabus unit is used
-in real application code ([mapping](docs/oop-syllabus-mapping.md)).
+![Student dashboard](docs/screenshots/02-dashboard.png)
 
-![Student dashboard](docs/screenshots/02-dashboard-student.png)
+## The problem
 
----
-
-## Contents
-[Problem](#problem-statement) · [Features](#features) · [Screenshots](#screenshots) ·
-[Architecture](#architecture) · [Classes](#class-design) · [Database](#database) ·
-[Tech stack](#technology-stack) · [Install & run](#installation) · [Tests](#testing) ·
-[Deployment](#deployment) · [API](#api) · [OOP mapping](#oop-syllabus-mapping) ·
-[Docs](#documentation) · [Future work](#future-improvements)
-
-## Problem statement
-
-Most colleges manage labs and equipment with paper registers, spreadsheets
-and messages. This causes:
-
-- **Double bookings**: two classes turn up for the same lab, or more kits are
-  promised than exist.
-- **Lost damage reports**: broken equipment keeps getting issued because
-  nobody recorded the fault.
-- **Slow, unordered repairs**: technicians can't tell what is urgent.
-- **No accountability or data**: who approved what, and which labs are
-  actually used, is unknown.
-
-**LabOps** puts the whole workflow in one web app with four roles. Every
-rule (who may do what, conflict detection, equipment status) is enforced by
-the C++ server, never just by the browser.
+In many colleges, lab equipment is booked in a paper register. Two groups turn
+up for the same kit, broken equipment is handed out again because nobody wrote
+the fault down, and repairs are done in random order. LabOps keeps all of this
+in one place and makes the computer check the rules.
 
 ## Features
 
 | Role | Can do |
 |---|---|
-| **Student** | Browse and search equipment with live availability · request equipment for a time slot · cancel own requests · report damaged equipment · get notifications |
-| **Faculty** | Everything a student can, plus reserve **labs** · approve or reject student requests (with a reason) · own bookings are approved instantly |
-| **Technician** | Maintenance queue sorted by priority · accept the next ticket · start, resolve or mark unrepairable · escalate priority · personal worklist |
-| **Admin** | Manage equipment, labs and user accounts · approve any booking · assign technicians · **analytics** with charts · **CSV/TXT report exports** · **audit log** |
+| **Student** | Sign up, see equipment and labs, request equipment (a teacher approves it), cancel, report a problem |
+| **Faculty** | Everything a student can, plus book whole labs (approved at once) and approve or reject students' requests |
+| **Technician** | See the repair queue (most urgent first), take the next ticket, escalate, resolve |
+| **Admin** | Everything, plus add equipment, labs and users, and download reports |
 
-**Highlights**
+Rules the program checks:
 
-- **Booking conflict detection**: a sweep-line algorithm finds the *peak*
-  number of units in use during a requested slot (not just the sum of
-  overlaps), so 3 projectors can serve 3 overlapping bookings but never 4.
-  The check and the insert run in one database transaction, and a test with
-  10 threads racing for the last 3 units confirms nobody is overbooked.
-- **Priority maintenance**: a `std::priority_queue`-based queue serves
-  CRITICAL before LOW (oldest first within a level). Reporting serious damage
-  takes the item out of service, and fixing it puts the item back.
-- **Role-based authorization**: four `User` subclasses each override
-  `permissions()`; every endpoint checks a permission on the server. 255
-  automated tests call every endpoint as every role.
-- **Security**: Argon2id password hashing (libsodium), HttpOnly SameSite
-  session cookies (only a SHA-256 hash is stored), login throttling, strict
-  Content-Security-Policy, no `innerHTML`, all SQL parameterised.
-- **Reports**: usage, maintenance and inventory reports as CSV (Excel) or
-  aligned text, produced by a polymorphic `ReportWriter` hierarchy.
-- **Audit trail**: sensitive actions are logged; the repository has no
-  update/delete (protected inheritance) and database triggers block changes.
-- **Responsive UI**: dark theme, works on phones, no framework or build step.
+- **No double booking.** If 20 multimeters exist and 18 are booked from 14:00 to 16:00, a request for 5 at 15:00 is refused with "Only 2 of 20 unit(s) are free".
+- A student can have at most **3 active bookings**. Bookings that have ended don't count.
+- Only staff can book a **whole lab**.
+- A **High** or **Critical** problem report takes the item out of service until a technician repairs it. If it can't be repaired, it is retired.
+- Every action checks the user's role on the **server**, not just in the browser.
 
 ## Screenshots
 
 | | |
 |---|---|
-| ![Login](docs/screenshots/01-login.png) **Login** | ![Faculty dashboard](docs/screenshots/03-dashboard-faculty.png) **Faculty dashboard** |
-| ![Admin dashboard](docs/screenshots/04-dashboard-admin.png) **Admin dashboard** | ![Equipment](docs/screenshots/05-equipment.png) **Equipment with live availability** |
-| ![Approvals](docs/screenshots/06-bookings-approvals.png) **Booking approvals** | ![Lab schedule](docs/screenshots/07-lab-schedule.png) **Lab week schedule** |
-| ![Maintenance](docs/screenshots/08-maintenance-queue.png) **Maintenance queue (most urgent first)** | ![Analytics](docs/screenshots/09-analytics.png) **Analytics & reports** |
-| ![Audit log](docs/screenshots/10-audit-log.png) **Audit log** | ![Users](docs/screenshots/11-users.png) **User management** |
+| ![Login](docs/screenshots/01-login.png) Login and sign-up | ![Equipment](docs/screenshots/03-equipment.png) Equipment & labs |
+| ![Approvals](docs/screenshots/04-approvals.png) Faculty approvals | ![Repair queue](docs/screenshots/05-repair-queue.png) Technician repair queue |
+| ![Admin](docs/screenshots/06-admin.png) Admin: users and reports | |
 
-<img src="docs/screenshots/12-mobile-dashboard.png" alt="Mobile view" width="260"> **On a phone**
+## How it is built
 
-## Architecture
-
-A layered design: each layer only talks to the one below it. Business rules
-live in `crm_core`, which doesn't know about HTTP, so they are unit-tested
-without a server.
-
-```mermaid
-flowchart TB
-    subgraph Browser["Browser"]
-        UI["HTML pages + CSS<br/>JavaScript modules, Chart.js"]
-    end
-    subgraph Server["crm_server: one C++17 process"]
-        R["API layer (Crow)<br/>routes, JSON, session cookie, security headers"]
-        S["Services<br/>Auth · Booking · Inventory · Lab · Maintenance · Notification · Report"]
-        M["Models<br/>User hierarchy · Equipment · Lab · Booking · MaintenanceRequest · ..."]
-        REPO["Repositories<br/>Repository&lt;T&gt; template"]
-        DB["Database · Statement · Transaction<br/>(RAII over sqlite3)"]
-    end
-    FILE[("campus.db<br/>SQLite")]
-    OUT[["Exported reports<br/>(std::ofstream)"]]
-    UI -- "HTTP + JSON (REST)" --> R --> S
-    S --> M
-    S --> REPO --> DB --> FILE
-    S --> OUT
+```
+Browser (HTML + CSS + JavaScript)
+      │  fetch("/api/...")  JSON
+      ▼
+Server.cpp        URLs → service functions (Crow web framework)
+      ▼
+Services          the rules: AuthService, BookingService, MaintenanceService, InventoryService, ReportService
+      ▼
+Repositories      Repository<T> template: load and save objects
+      ▼
+Database.cpp      SQLite file data/labops.db
 ```
 
-Details: [docs/architecture.md](docs/architecture.md).
-
-## Class design
+### Main classes
 
 ```mermaid
 classDiagram
-    direction LR
-    class PersistentEntity {
-        <<abstract>>
-        +id()
-    }
-    class User {
-        <<abstract>>
-        +permissions()*
-        +dashboardWidgets()*
-        +maxActiveBookings()
-    }
-    class Repository~Entity~ {
-        <<template>>
-        +insert()
-        +update()
-        +findById()
-        +remove()
-    }
-    class ReportWriter {
-        <<abstract>>
-        +write()*
-        +extension()*
-    }
-    class MaintenanceQueue {
-        private priority_queue
-        +push()
-        +pop()
-    }
-    PersistentEntity <|-- User
+    Person <|-- User
     User <|-- Student
     User <|-- Faculty
     User <|-- Technician
     User <|-- Admin
-    PersistentEntity <|-- Equipment
-    PersistentEntity <|-- Lab
-    PersistentEntity <|-- Booking
-    PersistentEntity <|-- MaintenanceRequest
+    Resource <|-- Equipment
+    Resource <|-- Lab
+    class User {
+        <<abstract>>
+        +title()* string
+        +maxActiveBookings()* int
+        +needsApproval() bool
+        +canApprove() bool
+        +canRepair() bool
+        +canManage() bool
+    }
+    class Resource {
+        <<abstract>>
+        +kind()* string
+        +describe() string
+        +canBeBookedBy(User) bool
+        +operator!() bool
+    }
+    class Repository~T~ {
+        +findWhere() vector~T~
+        +findById(id) T
+        #fromRow(Row)* T
+    }
+    Repository <|-- UserRepository
+    Repository <|-- ResourceRepository
     Repository <|-- BookingRepository
-    Repository <|-- EquipmentRepository
-    Repository <|-- AppendOnlyRepository : protected
-    AppendOnlyRepository <|-- AuditLogRepository
-    ReportWriter <|-- CsvReportWriter
-    ReportWriter <|-- TextReportWriter
-```
-The full UML (all members, services, exceptions, state machines) is in
-[docs/class-diagram.md](docs/class-diagram.md).
-
-## Database
-
-8 tables with foreign keys, CHECK constraints, indexes and triggers that make
-the audit log append-only.
-
-```mermaid
-erDiagram
-    USERS ||--o{ SESSIONS : "logs in with"
-    USERS ||--o{ BOOKINGS : "requests / approves"
-    USERS ||--o{ MAINTENANCE : "reports / repairs"
-    USERS ||--o{ NOTIFICATIONS : receives
-    USERS ||--o{ AUDIT_LOGS : performs
-    LABS ||--o{ EQUIPMENT : houses
-    LABS ||--o{ BOOKINGS : "is reserved by"
-    EQUIPMENT ||--o{ BOOKINGS : "is reserved by"
-    EQUIPMENT ||--o{ MAINTENANCE : needs
+    Repository <|-- TicketRepository
+    AppError <|-- ValidationError
+    AppError <|-- PermissionError
+    AppError <|-- ConflictError
 ```
 
-All columns and constraints, plus the conflict query, are in
-[docs/database-design.md](docs/database-design.md).
+### Database (4 tables)
 
-## Technology stack
+`users` · `resources` (equipment and labs, told apart by `kind`) · `bookings` · `tickets`.
+See [database/schema.sql](database/schema.sql).
 
-| Layer | Technology | Why |
+## OOP syllabus coverage
+
+| Unit | Topic | Where to find it |
 |---|---|---|
-| Language | **C++17** (GCC 16 / GCC 13) | The course language; RAII, templates, STL |
-| Web framework | **Crow 1.2** + standalone Asio | Small, header-only HTTP/REST framework for C++ |
-| Database | **SQLite 3.49** | A real SQL database in one file, no server to install |
-| Passwords | **libsodium** (Argon2id) | Industry-standard memory-hard password hashing |
-| Tests | **GoogleTest 1.15** | Standard C++ test framework |
-| Build | **CMake + Ninja** | Downloads all C++ libraries automatically |
-| Frontend | **HTML5, CSS3, JavaScript (ES modules)** | No framework, no build step |
-| Charts | **Chart.js 4.4** | Loaded with Subresource Integrity |
-| Deployment | Windows release bundle · **Docker** · GitHub Actions CI | |
+| I | Classes, objects, constructors, destructors | every model class; `Database` opens the file in its constructor and closes it in its destructor (RAII) |
+| I | Static members, `this`, `const`, `friend`, composition | `User::liveObjects()`; `Ticket::operator++` returns `*this`; `operator<<` is a friend of `DateTime`; `LabOps` holds all parts |
+| II | Function overloading | `InventoryService::add(Equipment)` / `add(Lab)`; `toJson(...)` for every type in `Server.cpp` |
+| II | Operator overloading | `DateTime` `<` `==` `<<`; `Resource::operator!`; `Ticket::operator++` (prefix and postfix) and `operator<` |
+| II | Dynamic memory | `makeUser()` creates the right subclass with `std::make_shared` |
+| III | Inheritance (multilevel, hierarchical) | `Person → User → Student/Faculty/Technician/Admin`; `Resource → Equipment/Lab` |
+| III | Virtual functions, abstract classes | `User::title()` and `Resource::kind()` are pure virtual; `Lab::canBeBookedBy` overrides the base version |
+| IV | Class template | `Repository<T>` |
+| IV | Function templates | `csvLine<T>()`, `toJsonList<T>()`, `handle<Handler>()` |
+| IV | STL | `vector`, `map`, `pair`, `priority_queue` (repair queue), `sort` and `max` (conflict check), `any_of` |
+| IV | Namespaces, casts | everything is in `namespace labops`; `static_cast` (enums), `dynamic_cast` (repositories), `reinterpret_cast` (SQLite text) |
+| V | Formatted I/O | `setw`, `setfill`, `left`/`right` in `DateTime` and the text report |
+| V | File I/O | `importCsv()` reads `database/resources.csv` with `ifstream`; reports are saved with `ofstream` |
+| V | Exceptions | `AppError` hierarchy with HTTP status codes; `importCsv()` catches, logs and rethrows with `throw;` |
 
-## Installation
+The file-by-file explanation is in [docs/explanation.md](docs/explanation.md).
 
-### Requirements (Windows)
+## Running it
 
-| Tool | Tested version | Install |
-|---|---|---|
-| GCC (MinGW-w64, UCRT) + CMake + Ninja | GCC 16.2, CMake 4.4 | `winget install BrechtSanders.WinLibs.POSIX.UCRT` |
-| Git | 2.55 | `winget install Git.Git` |
-| VS Code (optional) | | extensions *C/C++* and *CMake Tools* |
-
-On **Linux**: `sudo apt install g++ cmake ninja-build pkg-config libsodium-dev`
-(this is what CI uses on Ubuntu 24.04).
-
-Crow, Asio, SQLite, libsodium (Windows) and GoogleTest are **downloaded
-automatically** by CMake on the first configure.
-
-### Build and run (development)
-
-```powershell
-git clone https://github.com/Tejasri-1420/CampusResourceManager.git
-```
-
-```powershell
-cd CampusResourceManager
-```
+You need a C++17 compiler (GCC/MinGW), CMake 3.20+ and Ninja. On Linux also
+`sudo apt install libsodium-dev`. The other libraries (Crow, SQLite, GoogleTest,
+and libsodium on Windows) are downloaded by CMake the first time.
 
 ```powershell
 cmake --preset dev
-```
-
-```powershell
 cmake --build --preset dev
+.\build\bin\labops.exe
 ```
 
-Start the server **with demo data** (9 users, 5 labs, 15 equipment items,
-bookings and tickets) and a password for all demo accounts:
+Open **http://localhost:8080**. On the first run the program creates these demo
+accounts (password `Campus2026`) and loads the equipment list from
+[database/resources.csv](database/resources.csv):
 
-```powershell
-$env:CRM_SEED_DEMO = "1"; $env:CRM_DEMO_PASSWORD = "Campus2026"; .\build\dev\bin\crm_server.exe
-```
-
-Open **http://localhost:8080** and sign in with any demo account and the
-password you chose:
-
-| Role | Email |
+| Email | Role |
 |---|---|
-| Admin | `admin@campus.edu` |
-| Faculty | `meena.iyer@campus.edu` |
-| Technician | `suresh.babu@campus.edu` |
-| Student | `asha.raman@campus.edu` |
+| admin@campus.edu | Admin |
+| meena@campus.edu | Faculty |
+| suresh@campus.edu | Technician |
+| asha@campus.edu, karthik@campus.edu | Student |
 
-Demo data is loaded only when the database is first created. To start over,
-stop the server and delete the `data` folder. All settings are listed in
-[docs/deployment.md](docs/deployment.md).
+The data is kept in `data/labops.db`. Delete that file to start again.
+Optional settings: `LABOPS_PORT` (default 8080) and `LABOPS_DATA` (folder for the database and reports).
 
-## Testing
+## Tests
 
-**516 automated tests** (GoogleTest) cover the models, algorithms, database,
-services and HTTP API. They include a 255-case role × endpoint authorization
-matrix, 156 malformed or hostile requests, and a multi-threaded booking race.
-They pass on Windows (Debug and optimised Release builds) and on Linux in CI.
+41 GoogleTest tests: models (dates, users, resources, tickets, CSV) and every
+service rule (conflicts, limits, approvals, repairs, logins, permissions, reports).
+Each service test uses a fresh in-memory database.
 
 ```powershell
-ctest --preset dev -j 8
+ctest --preset dev
 ```
-
-[docs/testing.md](docs/testing.md) explains how to run individual tests and
-maps every test case required by the project brief (authentication,
-equipment, booking, maintenance, database) to the test that proves it.
-
-## Deployment
-
-| Option | Command | Verified |
-|---|---|---|
-| **Windows bundle** (no compiler needed on the target PC) | `.\scripts\package-windows.ps1` → unzip → `start-server.ps1` | by hand: clean folder, restart keeps data |
-| **Docker** (Linux server / cloud) | `copy .env.example .env` → `docker compose up -d --build` | by CI on every push: build, run, restart, data persists |
-
-Secrets (the first admin's password) come from a `server.env` / `.env` file
-that git ignores; the database lives in a folder or Docker volume that
-survives upgrades. Full guide, HTTPS and backups:
-[docs/deployment.md](docs/deployment.md).
 
 ## API
 
-46 REST endpoints under `/api` (JSON in, JSON out, errors as
-`{"error":{"code","message"}}`). For example:
-
-| Method | Path | Who |
+| Method | URL | Who |
 |---|---|---|
-| `POST` | `/api/auth/login` | anyone |
-| `GET` | `/api/equipment?q=&category=&labId=` | logged in |
-| `POST` | `/api/bookings` | student, faculty, admin |
-| `PUT` | `/api/bookings/{id}/approve` | faculty, admin |
-| `GET` | `/api/maintenance/next` | technician, admin |
-| `GET` | `/api/reports/usage?from=&to=` | admin |
-| `GET` | `/api/reports/{kind}/export?format=csv` | admin |
+| POST | `/api/login`, `/api/logout`, `/api/register` | anyone |
+| GET | `/api/me`, `/api/summary`, `/api/resources` | logged in |
+| POST | `/api/resources` | admin |
+| GET / POST | `/api/bookings` | logged in (own bookings) |
+| GET | `/api/bookings/pending` | faculty, admin |
+| POST | `/api/bookings/{id}/approve`, `/reject`, `/cancel` | approver / owner |
+| POST | `/api/tickets` · GET `/api/tickets/mine` | logged in |
+| GET | `/api/tickets/queue` · POST `/api/tickets/next`, `/api/tickets/{id}/accept`, `/escalate`, `/resolve` | technician, admin |
+| GET / POST | `/api/users` | admin |
+| GET | `/api/reports/resources.csv`, `bookings.csv`, `summary.txt` | admin |
 
-Every endpoint with examples: [docs/api.md](docs/api.md).
-
-## OOP syllabus mapping
-
-| IT23304 unit | Where it is used (examples) |
-|---|---|
-| **I** Overview of OOP, classes and objects | `User`, `Equipment`, `Booking` classes; constructors/destructors and RAII (`Database`, `Statement`, `Transaction`); static members (live-object counters, `DateTime::parse`); `const` and inline members; friend `operator<<`; a procedural-vs-OOP demo program |
-| **II** Overloading | `DateTime` comparison and arithmetic operators; `Equipment::operator!`, `+=`/`-=`; `MaintenanceRequest::operator++` (escalate priority); `<<` / `>>` stream operators (CSV rows); dynamic memory with `unique_ptr` |
-| **III** Inheritance and polymorphism | `PersistentEntity` → `User` → `Student`/`Faculty`/`Technician`/`Admin` (multilevel); virtual `permissions()`; abstract `ReportWriter` → CSV/Text; public, protected (`AppendOnlyRepository`) and private (`MaintenanceQueue`) inheritance |
-| **IV** Templates and STL | `Repository<Entity, Key>` class template; `countBy<>` function template; namespaces; casts; `std::map`, `set`, `list`, `vector`, `priority_queue`; sweep-line algorithm with `std::sort` |
-| **V** I/O, file I/O and exceptions | `iomanip` formatted reports (`setw`, `setprecision`); CSV import/export with `fstream`; report archive with `ofstream`; `AppException` hierarchy mapped to HTTP status codes; rethrowing; `noexcept` destructors |
-Every topic with file, line and the test that proves it:
-[docs/oop-syllabus-mapping.md](docs/oop-syllabus-mapping.md).
+Errors come back as `{"error": "message"}` with status 400, 401, 403, 404 or 409.
 
 ## Project structure
 
 ```
-backend/
-  include/      headers: core, models, services, repositories, database, security, routes, util
-  src/          implementations, main.cpp, routes/ (HTTP handlers)
-  tests/        516 GoogleTest tests
-  demos/        3 small programs for syllabus topics outside the web app
-frontend/       pages/ (HTML), css/, js/ (ES modules), assets/
-database/       schema.sql, seed.sql (demo data)
-docs/           architecture, diagrams, API, testing, deployment, report, screenshots
-deploy/         Windows start scripts
-scripts/        package-windows.ps1 (release bundle)
-.github/        CI workflow (Linux build + tests, Docker smoke test)
-Dockerfile, docker-compose.yml, .env.example
+backend/include/   class declarations (.hpp)
+backend/src/       class code (.cpp) and main.cpp
+backend/tests/     unit tests
+database/          schema.sql and resources.csv
+frontend/          6 HTML pages, style.css, common.js
+docs/              explanation, viva questions, project log, screenshots
 ```
 
-## Documentation
+## Ideas for later
 
-| Document | Contents |
-|---|---|
-| [architecture.md](docs/architecture.md) | layers, request flow, design decisions |
-| [class-diagram.md](docs/class-diagram.md) | UML class diagrams and state machines |
-| [database-design.md](docs/database-design.md) | ER diagram, constraints, indexes |
-| [api.md](docs/api.md) | all REST endpoints |
-| [oop-syllabus-mapping.md](docs/oop-syllabus-mapping.md) | syllabus topic → code → test |
-| [testing.md](docs/testing.md) | how to test, required cases → tests |
-| [deployment.md](docs/deployment.md) | Windows bundle, Docker, HTTPS, backups |
-| [demo-guide.md](docs/demo-guide.md) | script for the demonstration video |
-| [project-report.md](docs/project-report.md) | final project report |
-| [resume.md](docs/resume.md) | résumé bullets and interview talking points |
-| [PROJECT_LOG.md](docs/PROJECT_LOG.md) | phases, decisions, bugs found |
-
-## Future improvements
-
-- **Email notifications** for approvals and repairs (SMTP), in addition to in-app ones
-- **PDF reports**: one more `ReportWriter` subclass
-- **QR codes** on equipment: scan to see an item's status or report a fault
-- **Recurring bookings** (e.g. "every Monday 9-11 this semester")
-- **Single sign-on** with the college's existing accounts
-- **PostgreSQL** option for many simultaneous users (only the `Database` layer changes)
-
-## Author
-
-Built by Tejasri as the IT23304 Object Oriented Programming major project.
+Email notifications · recurring weekly bookings · a calendar view · QR codes on equipment · keeping logins after a server restart.

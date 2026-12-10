@@ -1,66 +1,34 @@
-// backend/src/main.cpp
+// LabOps - Campus Resource & Lab Operations Manager
+// Starts the web server. Open http://localhost:8080 in a browser.
 //
-// Program entry point. It only WIRES things together:
-//   1. read the configuration (environment variables)
-//   2. open the database and create the tables on first start
-//   3. build the ApplicationContext (repositories + services)
-//   4. optional first-run setup (demo passwords, first admin account)
-//   5. register the HTTP routes and start the Crow server
-// All real work happens in crm_core (business logic) and crm_api (routes).
+// Optional environment variables:
+//   LABOPS_PORT   port number (default 8080)
+//   LABOPS_DATA   folder for the database file and reports (default <project>/data)
+#include <cstdlib>
 #include <filesystem>
 #include <iostream>
 
-#include "core/AppConfig.hpp"
-#include "core/ApplicationContext.hpp"
-#include "database/Database.hpp"
-#include "database/DatabaseInitializer.hpp"
-#include "routes/Routes.hpp"
+#include "Server.hpp"
 
 int main() {
+    using namespace labops;
     try {
-        const auto config = crm::core::AppConfig::fromEnvironment();
+        // LABOPS_SOURCE_DIR is set by CMake: the folder this project is in
+        std::string project = LABOPS_SOURCE_DIR;
+        std::string data = std::getenv("LABOPS_DATA") ? std::getenv("LABOPS_DATA") : project + "/data";
+        int port = std::getenv("LABOPS_PORT") ? toInt(std::getenv("LABOPS_PORT")) : 8080;
 
-        // ---- database (RAII: closed automatically when main() returns)
-        crm::database::Database db(config.databasePath());
-        const auto init =
-            crm::database::initializeDatabase(db, config.scriptsDir(), config.seedDemoData());
-        std::cout << "Database        : " << db.path() << " (schema v" << init.schemaVersion
-                  << (init.createdSchema ? ", newly created" : "")
-                  << (init.loadedSeedData ? ", demo data loaded" : "") << ")\n";
-
-        // ---- business logic
-        crm::core::SecuritySettings security;
-        security.sessionLifetime = std::chrono::hours(config.sessionHours());
-        crm::core::ApplicationContext context(db, security);
-
-        // ---- optional first-run setup (passwords are never printed)
-        if (config.demoPassword()) {
-            const int updated = context.auth.setDemoPasswords(*config.demoPassword());
-            std::cout << "Demo passwords  : set for " << updated << " account(s)\n";
-        }
-        if (config.adminEmail() && config.adminPassword()) {
-            if (context.auth.ensureAdminAccount(*config.adminEmail(), *config.adminPassword())) {
-                std::cout << "Admin account   : created for " << *config.adminEmail() << '\n';
-            }
+        std::filesystem::create_directories(data);
+        LabOps app(data + "/labops.db", project, data);
+        if (app.addDemoDataIfEmpty("Campus2026")) {
+            std::cout << "First run: created demo accounts (password Campus2026) and loaded the equipment list.\n";
         }
 
-        // ---- HTTP server
-        crm::routes::HttpApp app;
-        app.loglevel(crow::LogLevel::Info);
-        crm::routes::RouteSettings routeSettings;
-        routeSettings.frontendDir = config.frontendDir();
-        routeSettings.secureCookies = config.secureCookies();
-        routeSettings.sessionLifetime = security.sessionLifetime;
-        // data/logs -> data/reports (next to the log folder)
-        routeSettings.reportsDir = (std::filesystem::path(config.logDir()).parent_path() / "reports").u8string();
-        crm::routes::registerAllRoutes(app, context, routeSettings);
-
-        std::cout << "Frontend folder : " << config.frontendDir() << '\n'
-                  << "Open in browser : http://localhost:" << config.port() << "/\n";
-        app.port(config.port()).concurrency(config.threads()).run();
-        return 0;
-    } catch (const std::exception& error) {
-        std::cerr << "Fatal error: " << error.what() << '\n';
+        std::cout << "LabOps is running. Open http://localhost:" << port << " (Ctrl+C to stop)\n";
+        runServer(app, project + "/frontend", port);
+    } catch (const std::exception& e) {
+        std::cerr << "LabOps could not start: " << e.what() << "\n";
         return 1;
     }
+    return 0;
 }

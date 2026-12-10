@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>LabOps - Admin</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+    <h1>LabOps</h1>
+    <nav id="menu"></nav>
+    <div id="user-box" class="user-box"></div>
+</header>
+
+<main>
+    <div id="message" class="message"></div>
+
+    <section class="card">
+        <h2>Reports</h2>
+        <p class="muted">Each download is also saved on the server in the data/reports folder.</p>
+        <p>
+            <a class="button" href="/api/reports/resources.csv">Equipment list (CSV)</a>
+            <a class="button" href="/api/reports/bookings.csv">All bookings (CSV)</a>
+            <a class="button" href="/api/reports/summary.txt">Summary report (text)</a>
+        </p>
+    </section>
+
+    <div class="row">
+        <section class="card">
+            <h2>Users</h2>
+            <table>
+                <thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead>
+                <tbody id="users"></tbody>
+            </table>
+        </section>
+
+        <section class="card">
+            <h2>Add a user</h2>
+            <form id="user-form">
+                <label>Full name <input name="name" required></label>
+                <label>Email <input name="email" type="email" required></label>
+                <label>Role
+                    <select name="role">
+                        <option value="STUDENT">Student</option>
+                        <option value="FACULTY">Faculty</option>
+                        <option value="TECHNICIAN">Technician</option>
+                        <option value="ADMIN">Administrator</option>
+                    </select>
+                </label>
+                <label>First password <input name="password" type="text" required></label>
+                <button>Add user</button>
+            </form>
+        </section>
+    </div>
+</main>
+
+<script src="common.js"></script>
+<script>
+    async function loadUsers() {
+        const users = await api("GET", "/api/users");
+        fillTable("users", users, u => [u.name, u.email, u.title]);
+    }
+
+    run(async function () {
+        await startPage("admin.html");
+        await loadUsers();
+    });
+
+    onSubmit("user-form", async function (values, form) {
+        const user = await api("POST", "/api/users", values);
+        showMessage(user.name + " can now log in as " + user.email);
+        form.reset();
+        await loadUsers();
+    });
+</script>
+</body>
+</html>

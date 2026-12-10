@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>LabOps - Log in</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="login-page">
+    <h1>LabOps</h1>
+    <p class="muted" style="text-align:center">Campus Resource &amp; Lab Operations Manager</p>
+    <div id="message" class="message"></div>
+
+    <div class="row">
+        <section class="card">
+            <h2>Log in</h2>
+            <form id="login-form">
+                <label>Email <input name="email" type="email" required></label>
+                <label>Password <input name="password" type="password" required></label>
+                <button>Log in</button>
+            </form>
+            <p class="muted">Demo accounts: admin@campus.edu, meena@campus.edu (faculty),
+                suresh@campus.edu (technician), asha@campus.edu (student). Password: Campus2026</p>
+        </section>
+
+        <section class="card">
+            <h2>New student? Sign up</h2>
+            <form id="register-form">
+                <label>Full name <input name="name" required></label>
+                <label>College email <input name="email" type="email" required></label>
+                <label>Password <input name="password" type="password" required minlength="8"></label>
+                <p class="muted">At least 8 characters, with a letter and a digit.</p>
+                <button>Create account</button>
+            </form>
+        </section>
+    </div>
+</main>
+
+<script src="common.js"></script>
+<script>
+    onSubmit("login-form", async function (values) {
+        await api("POST", "/api/login", values);
+        location.href = "dashboard.html";
+    });
+
+    onSubmit("register-form", async function (values) {
+        await api("POST", "/api/register", values);
+        location.href = "dashboard.html";
+    });
+</script>
+</body>
+</html>

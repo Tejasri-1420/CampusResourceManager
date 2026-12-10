@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>LabOps - Equipment &amp; labs</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+    <h1>LabOps</h1>
+    <nav id="menu"></nav>
+    <div id="user-box" class="user-box"></div>
+</header>
+
+<main>
+    <div id="message" class="message"></div>
+
+    <section class="card">
+        <h2>Equipment &amp; labs</h2>
+        <table>
+            <thead><tr><th>Code</th><th>Name</th><th>Type</th><th>Location</th><th>Units</th><th>Status</th></tr></thead>
+            <tbody id="resources"></tbody>
+        </table>
+    </section>
+
+    <div class="row">
+        <section class="card">
+            <h2>Book something</h2>
+            <form id="book-form">
+                <label>Item <select name="resourceId" id="book-item" required></select></label>
+                <div class="inline">
+                    <label>Quantity <input name="quantity" type="number" min="1" value="1" required></label>
+                    <label>Date <input name="date" type="date" id="book-date" required></label>
+                </div>
+                <div class="inline">
+                    <label>From <input name="from" type="time" value="10:00" required></label>
+                    <label>To <input name="to" type="time" value="12:00" required></label>
+                </div>
+                <label>Purpose <input name="purpose" placeholder="e.g. Mini project"></label>
+                <button>Request booking</button>
+            </form>
+        </section>
+
+        <section class="card">
+            <h2>Report a problem</h2>
+            <form id="report-form">
+                <label>Item <select name="resourceId" id="report-item" required></select></label>
+                <label>How serious?
+                    <select name="priority">
+                        <option value="LOW">Low: still usable</option>
+                        <option value="MEDIUM" selected>Medium: partly working</option>
+                        <option value="HIGH">High: not usable</option>
+                        <option value="CRITICAL">Critical: unsafe</option>
+                    </select>
+                </label>
+                <label>What's wrong? <textarea name="problem" rows="3" required></textarea></label>
+                <p class="muted">High and Critical take the item out of service until it is repaired.</p>
+                <button class="red">Send report</button>
+            </form>
+        </section>
+    </div>
+
+    <section class="card hidden" id="add-card">
+        <h2>Add equipment or a lab (admin)</h2>
+        <form id="add-form">
+            <div class="inline">
+                <label>Type
+                    <select name="kind"><option value="EQUIPMENT">Equipment</option><option value="LAB">Lab</option></select>
+                </label>
+                <label>Code <input name="code" placeholder="MM-002" required></label>
+                <label>Name <input name="name" required></label>
+            </div>
+            <div class="inline">
+                <label>Location <input name="location"></label>
+                <label>Category (equipment) <input name="category"></label>
+                <label>Units (equipment) <input name="units" type="number" min="1" value="1"></label>
+                <label>Seats (lab) <input name="seats" type="number" min="1" value="30"></label>
+            </div>
+            <button>Add</button>
+        </form>
+    </section>
+</main>
+
+<script src="common.js"></script>
+<script>
+    async function loadResources() {
+        const resources = await api("GET", "/api/resources");
+        fillTable("resources", resources, r => [
+            r.code, r.name, r.kind === "LAB" ? "Lab" : "Equipment", r.location, r.units, badge(r.status),
+        ]);
+
+        // Fill both drop-down lists
+        const bookable = document.getElementById("book-item");
+        const reportable = document.getElementById("report-item");
+        bookable.replaceChildren();
+        reportable.replaceChildren();
+        for (const r of resources) {
+            if (r.status === "AVAILABLE") bookable.appendChild(new Option(r.name + " (" + r.code + ")", r.id));
+            if (r.status !== "RETIRED") reportable.appendChild(new Option(r.name + " (" + r.code + ")", r.id));
+        }
+    }
+
+    run(async function () {
+        const user = await startPage("resources.html");
+        if (user.canManage) document.getElementById("add-card").classList.remove("hidden");
+        document.getElementById("book-date").value = tomorrow();
+        await loadResources();
+    });
+
+    onSubmit("book-form", async function (v) {
+        const booking = await api("POST", "/api/bookings", {
+            resourceId: Number(v.resourceId),
+            quantity: Number(v.quantity),
+            start: v.date + " " + v.from,
+            end: v.date + " " + v.to,
+            purpose: v.purpose,
+        });
+        showMessage("Booking #" + booking.id + " saved: " +
+            (booking.status === "PENDING" ? "waiting for approval" : "approved"));
+    });
+
+    onSubmit("report-form", async function (v, form) {
+        const ticket = await api("POST", "/api/tickets", {
+            resourceId: Number(v.resourceId), priority: v.priority, problem: v.problem,
+        });
+        showMessage("Thank you. Repair ticket #" + ticket.id + " was created.");
+        form.reset();
+        await loadResources();
+    });
+
+    onSubmit("add-form", async function (v, form) {
+        await api("POST", "/api/resources", {
+            kind: v.kind, code: v.code, name: v.name, location: v.location, category: v.category,
+            units: Number(v.units), seats: Number(v.seats),
+        });
+        showMessage(v.name + " was added.");
+        form.reset();
+        await loadResources();
+    });
+</script>
+</body>
+</html>
