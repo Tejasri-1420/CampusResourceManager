@@ -62,4 +62,13 @@ bool NotificationRepository::markRead(long long notificationId, long long userId
     return db_.changes() > 0;
 }
 
+int NotificationRepository::markAllRead(long long userId) {
+    auto guard = db_.lock();
+    database::Statement statement =
+        prepare("UPDATE notifications SET is_read = 1 WHERE user_id = ? AND is_read = 0");
+    statement.bind(1, userId);
+    statement.run();
+    return db_.changes();
+}
+
 }  // namespace crm::repositories

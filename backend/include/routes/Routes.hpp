@@ -34,6 +34,10 @@ struct RouteSettings {
 void registerSystemRoutes(HttpApp& app, core::ApplicationContext& context, const RouteSettings& settings);
 void registerAuthRoutes(HttpApp& app, core::ApplicationContext& context, const RouteSettings& settings);
 void registerUserRoutes(HttpApp& app, core::ApplicationContext& context, const RouteSettings& settings);
+void registerInventoryRoutes(HttpApp& app, core::ApplicationContext& context);     // equipment + labs
+void registerBookingRoutes(HttpApp& app, core::ApplicationContext& context);
+void registerMaintenanceRoutes(HttpApp& app, core::ApplicationContext& context);
+void registerNotificationRoutes(HttpApp& app, core::ApplicationContext& context);
 void registerStaticRoutes(HttpApp& app, const RouteSettings& settings);  // "/" and the "/<path>" catch-all
 
 // Registers all of the above, with the catch-all LAST.

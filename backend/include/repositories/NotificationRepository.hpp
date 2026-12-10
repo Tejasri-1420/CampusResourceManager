@@ -23,6 +23,7 @@ public:
     // Only marks it if it belongs to `userId` - a user can never touch
     // someone else's notification, even by guessing its id.
     bool markRead(long long notificationId, long long userId);
+    int markAllRead(long long userId);
 
 protected:
     const char* tableName() const noexcept override { return "notifications"; }

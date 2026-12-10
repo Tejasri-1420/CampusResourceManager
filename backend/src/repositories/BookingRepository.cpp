@@ -84,6 +84,26 @@ std::vector<Booking> BookingRepository::findByStatus(BookingStatus status) const
     return collect(statement);
 }
 
+std::map<long long, int> BookingRepository::equipmentUnitsInUseAt(const DateTime& moment) const {
+    auto guard = db_.lock();
+    database::Statement statement = prepare(
+        "SELECT equipment_id, SUM(quantity) FROM bookings WHERE resource_type = 'EQUIPMENT' "
+        "AND status = 'APPROVED' AND start_time <= ? AND end_time > ? GROUP BY equipment_id");
+    const std::string at = moment.toString();
+    statement.bindAll(at, at);
+    std::map<long long, int> units;
+    while (statement.step()) units[statement.columnInt64(0)] = statement.columnInt(1);
+    return units;
+}
+
+std::vector<Booking> BookingRepository::findApprovedEndedBefore(const DateTime& moment) const {
+    auto guard = db_.lock();
+    database::Statement statement =
+        prepare(selectSql() + " WHERE status = 'APPROVED' AND end_time <= ? ORDER BY end_time");
+    statement.bind(1, moment.toString());
+    return collect(statement);
+}
+
 int BookingRepository::countActiveForUser(long long userId) const {
     auto guard = db_.lock();
     database::Statement statement = prepare(

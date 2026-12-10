@@ -88,6 +88,19 @@ bool JsonBody::requireBool(const char* field) const {
     return type == crow::json::type::True;
 }
 
+// ------------------------------------------------------------ query string
+
+std::optional<std::string> queryParam(const crow::request& request, const char* name) {
+    const char* value = request.url_params.get(name);
+    if (value == nullptr || *value == '\0') return std::nullopt;
+    return std::string(value);
+}
+
+bool queryFlag(const crow::request& request, const char* name) {
+    const auto value = queryParam(request, name);
+    return value && (*value == "1" || util::toLower(*value) == "true");
+}
+
 // ------------------------------------------------------------------ cookies
 
 std::string readCookie(const crow::request& request, const std::string& name) {

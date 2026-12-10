@@ -3,67 +3,15 @@
 // The HTTP API, tested WITHOUT a network: Crow's handle_full() pushes a
 // request through the real routing and route handlers and fills a response,
 // exactly as the server would. The SecurityHeaders middleware isn't run by
-// handle_full(), so it gets its own test.
+// handle_full(), so it gets its own test. The fixture is in TestApi.hpp.
 #include <gtest/gtest.h>
 
-#include <filesystem>
+#include "TestApi.hpp"
 
-#include "TestContext.hpp"
-#include "routes/Http.hpp"
-#include "routes/Routes.hpp"
-
-using crm::testing::ContextTest;
 using crm::testing::kDemoPassword;
 namespace routes = crm::routes;
 
-class ApiTest : public ContextTest {
-protected:
-    void SetUp() override {
-        ContextTest::SetUp();
-        app.loglevel(crow::LogLevel::Warning);
-        routes::RouteSettings settings;
-        settings.frontendDir = (std::filesystem::path(CRM_SOURCE_DIR) / "frontend").u8string();
-        routes::registerAllRoutes(app, *context, settings);
-        app.validate();  // builds Crow's routing table
-    }
-
-    crow::response call(crow::HTTPMethod method, const std::string& url, const std::string& body = "",
-                        const std::string& sessionToken = "",
-                        const std::string& contentType = "application/json") {
-        crow::request request;
-        request.method = method;
-        request.raw_url = url;
-        request.url = url.substr(0, url.find('?'));
-        request.url_params = crow::query_string(url);
-        request.body = body;
-        if (!contentType.empty()) request.add_header("Content-Type", contentType);
-        if (!sessionToken.empty()) {
-            request.add_header("Cookie", std::string("theme=dark; ") + routes::kSessionCookie + "=" + sessionToken);
-        }
-        crow::response response;
-        app.handle_full(request, response);
-        return response;
-    }
-
-    // Logs in through the API and returns the token from the Set-Cookie header.
-    std::string loginAs(const std::string& email, const std::string& password = kDemoPassword) {
-        const crow::response response = call(crow::HTTPMethod::POST, "/api/auth/login",
-                                             R"({"email":")" + email + R"(","password":")" + password + R"("})");
-        EXPECT_EQ(response.code, 200) << response.body;
-        return tokenFrom(response);
-    }
-
-    static std::string tokenFrom(const crow::response& response) {
-        const std::string& cookie = crow::get_header_value(response.headers, "Set-Cookie");
-        const std::string prefix = std::string(routes::kSessionCookie) + "=";
-        const std::size_t start = cookie.find(prefix) + prefix.size();
-        return cookie.substr(start, cookie.find(';', start) - start);
-    }
-
-    static crow::json::rvalue json(const crow::response& response) { return crow::json::load(response.body); }
-
-    routes::HttpApp app;
-};
+class ApiTest : public crm::testing::ApiTest {};
 
 TEST_F(ApiTest, HealthReportsDatabaseCounts) {
     const auto response = call(crow::HTTPMethod::GET, "/api/health");

@@ -85,7 +85,7 @@ Paths are relative to `backend/include/` (headers) or `backend/src/` (.cpp).
 | friend class (extra) | `Statement` constructor is private; `friend class Database;` so only `Database::prepare()` can create one. `Database` is a friend of `Transaction`'s savepoint counter | | `DatabaseTest.*` | ✅ |
 | Namespaces | `crm::core`, `crm::models`, `crm::services`, `crm::exceptions`, `crm::util`; anonymous namespaces for file-private helpers | | everywhere | ✅ |
 | Casting | `static_cast` (enum ↔ int in `MaintenanceRequest::operator++`), `dynamic_cast` (`UserFactory.cpp::toUserData`), `reinterpret_cast<const char*>(sqlite3_column_text(...))` in `Statement::columnText`, `const_cast` (demo) | | `demo_tokens_and_casts`, `UserFactoryTest.*`, `DatabaseTest.BindOverloadsRoundTripEveryType` | ✅ |
-| STL containers | `std::vector` (bookings, equipment, events), `std::map` (`Repository::findAllById()`), `std::priority_queue` (maintenance), `std::set` (permissions), `std::array` (name tables), `std::pair` (sweep-line events), `std::optional`; Phase 4: `std::list` (open tickets in `MaintenanceService`) | | `FindAllByIdBuildsAMap`, `MaintenanceQueueTest.*` | ✅ (list in Phase 4) |
+| STL containers | `std::vector` (bookings, equipment, events), `std::list` (`MaintenanceService::worklist()`: `list::sort` + O(1) `splice`), `std::map` (`Repository::findAllById()`, `BookingRepository::equipmentUnitsInUseAt()`, `NameLookup`), `std::priority_queue` (`MaintenanceQueue`, used by `MaintenanceService::queue()/nextOpen()`), `std::set` (permissions), `std::array`, `std::pair`, `std::optional` | | `MaintenanceServiceTest.WorklistIsAStdListWithWorkInProgressFirst`, `FindAllByIdBuildsAMap`, `MaintenanceServiceTest.QueueIsMostUrgentFirst` | ✅ |
 | STL algorithms (extra) | `std::sort` (sweep line, queue snapshot, equipment by name), `std::all_of`, `std::find_if_not`, `std::transform` | | | ✅ |
 | `std::string` | all text fields; `util/StringUtils.hpp` | | | ✅ |
 
@@ -117,6 +117,21 @@ Paths are relative to `backend/include/` (headers) or `backend/src/` (.cpp).
 | `std::function` (callable as a parameter) | `LoginThrottle::NowFunction` (injectable clock), `AppConfig::EnvLookup` | lets tests control time and environment | `LoginThrottleTest.LocksAfterTooManyFailuresThenUnlocks` |
 | `reinterpret_cast` (second real use) | `Crypto.cpp::sha256Hex()`: `const char*` → `const unsigned char*` for libsodium | | `CryptoTest.Sha256MatchesTheOfficialTestVector` |
 | Custom exception (new) | `TooManyRequestsException` (429) | | `AuthServiceTest.RepeatedFailuresLockTheAccountEvenForTheRightPassword` |
+
+## Further uses added in Phase 4b (business services)
+
+| Topic | Where | How | Proof |
+|---|---|---|---|
+| Function overloading at the service level | `InventoryService::search(user, id)` / `search(user, text)` / `search(user, text, category)`; the API picks one from the query string | | `ResourceServiceTest.EveryoneCanSearchWithTheOverloads` |
+| Unary `operator!` in real business logic | `BookingService::bookableUnits()`: `if (!item) throw EquipmentUnavailableException(...)` | | `BookingServiceTest.DamagedRetiredOrInRepairEquipmentCannotBeBooked` |
+| Prefix `operator++` in real business logic | `MaintenanceService::escalate()`: `++ticket;` | | `MaintenanceServiceTest.EscalationUsesTheIncrementOperator` |
+| `std::list` | `MaintenanceService::worklist()` | two lists sorted with `list::sort`, then joined with O(1) `splice()` (nodes relinked, nothing copied) | `MaintenanceServiceTest.WorklistIsAStdListWithWorkInProgressFirst` |
+| `std::priority_queue` in use | `MaintenanceService::queue()` / `nextOpen()` build a `MaintenanceQueue` (binary heap) and `pop()` the most urgent ticket in O(log n) | | `MaintenanceServiceTest.NextOpenTicketIsTheMostUrgentUnassignedOne` |
+| Function template taking a lambda | `routes/JsonMappers.hpp::jsonList(container, toJson)`, used with `std::vector` AND `std::list` | one template, any container | `ResourceApiTest.*` |
+| Exception translation (catch + throw a new one) | `InventoryService::remove()` / `LabService::remove()` turn a raw FK `ConstraintViolationException` into advice ("Retire it instead") | | `ResourceServiceTest.DeletingEquipmentWithHistoryGivesAdvice` |
+| RAII transactions in business logic | `BookingService::create()/approve()`, `MaintenanceService::report()/resolve()`: a `database::Transaction` that rolls back automatically if anything throws | | `BookingServiceTest.ConflictIsDetectedAndNothingIsSaved`, `ApprovalRechecksAvailability` |
+| Runtime polymorphism driving a rule | `BookingService::create()` uses the virtual `actor.maxActiveBookings()` | | `BookingServiceTest.ActiveBookingLimitComesFromTheRole` |
+| STL algorithm with a lambda | `std::copy_if` + `std::back_inserter` in `BookingService::listPendingApprovals()` | | `BookingServiceTest.ListsRespectRoles` |
 
 ---
 

@@ -12,8 +12,8 @@ decided. Update it at the end of every work session.
 | 2b | `PersistentEntity`, `Equipment`, `Lab`, `Booking`, `MaintenanceRequest`, `Notification`, `AuditLog`, conflict detection, `MaintenanceQueue`, CSV file I/O, 3 demos | ✅ done 2026-11-18 — 98/98 tests pass (also with `ctest -j 8`), 0 compiler warnings, all demos run |
 | 3 | Database: schema.sql, seed.sql, Database/Statement/Transaction RAII, initializer, `Repository<T>` template + 7 repositories | ✅ done 2026-11-18. 141/141 tests pass (also with `-j 8`), 0 compiler warnings. Server creates and seeds `data/campus.db` on first start and keeps it on restart |
 | 4a | libsodium, PasswordHasher, LoginThrottle, sessions, AuthenticationService, ApplicationContext, HTTP layer (security headers, JSON errors, validation), auth + user-management API | ✅ done 2026-12-10. 182/182 tests pass (also with `-j 8`), 0 compiler warnings. Verified over real HTTP (login 123 ms with Argon2id 64 MB) |
-| 4b | Inventory, Lab, Booking, Maintenance, Notification services + their REST endpoints | ⏳ next |
-| 5 | Frontend: login/register, role dashboards, management pages | ⏳ |
+| 4b | Inventory, Lab, Booking, Maintenance, Notification services + 30 REST endpoints (39 in total) | ✅ done 2026-12-10. 231/231 tests pass (also with `-j 8`), 0 compiler warnings. Booking → approval → notification and maintenance flows verified on the live server |
+| 5 | Frontend: login/register, role dashboards, management pages | ⏳ next |
 | 6 | Advanced: conflict detection hardening, priority queue, analytics, CSV, audit | ⏳ |
 | 7 | Testing & debugging: full test suite, API authorization tests | ⏳ |
 | 8 | Deployment & documentation: README, screenshots, demo video, report | ⏳ |
@@ -121,6 +121,35 @@ See `docs/architecture.md` §5 (D1–D10). Additions:
   reachable through the API, and passwords are never printed or stored in plain text.
 - **2026-12-10: Account management lives in AuthenticationService** (Module 1
   covers authentication *and* user management), to avoid an extra class.
+
+- **2026-12-10: Staff bookings are approved automatically.** Student
+  requests are PENDING until someone with APPROVE_BOOKINGS (faculty/admin)
+  approves them. Nobody approves or rejects their own booking.
+- **2026-12-10: Conflict check + insert run in ONE Transaction**, and
+  approval re-checks availability inside a transaction, so simultaneous
+  requests can't both take the last unit.
+- **2026-12-10: Booking limits:** start in the future, at most 90 days
+  ahead; equipment at most 3 days; labs within one day's opening hours;
+  active bookings per role from the virtual `maxActiveBookings()`.
+- **2026-12-10: Cancelling someone else's booking** requires
+  VIEW_ALL_BOOKINGS (booking oversight, admins only). No new permission was
+  added.
+- **2026-12-10: Maintenance and equipment status.** A HIGH/CRITICAL report
+  marks the item DAMAGED at once; accepting a ticket moves it to
+  UNDER_MAINTENANCE; repaired → AVAILABLE only if no other ticket for it is
+  open; unrepairable → RETIRED. Technicians can't take tickets already
+  assigned to a colleague; admins can reassign.
+- **2026-12-10: Times use the real clock in the API**, but every
+  time-dependent service method takes `now` as a parameter (default
+  `DateTime::now()`), so tests can use fixed dates.
+- **2026-12-10: Approved bookings become COMPLETED lazily**, at the start of
+  every booking list (`completeFinished`), so no background thread is needed.
+- **2026-12-10: Windows `DELETE` macro.** `<windows.h>` defines `DELETE`, so
+  routes use `crow::HTTPMethod::Delete`.
+- **2026-12-10: Spec deviation.** Maintenance updates use action endpoints
+  (`/accept`, `/assign`, `/start`, `/resolve`, `/escalate`) instead of one
+  generic `PUT /api/maintenance/{id}`, so every state change has its own
+  permission check and audit entry.
 
 ## Known issues / notes
 

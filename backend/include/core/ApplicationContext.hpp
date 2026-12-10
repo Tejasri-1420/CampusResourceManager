@@ -26,7 +26,13 @@
 #include "repositories/UserRepository.hpp"
 #include "security/LoginThrottle.hpp"
 #include "security/PasswordHasher.hpp"
+#include "services/AuditTrail.hpp"
 #include "services/AuthenticationService.hpp"
+#include "services/BookingService.hpp"
+#include "services/InventoryService.hpp"
+#include "services/LabService.hpp"
+#include "services/MaintenanceService.hpp"
+#include "services/NotificationService.hpp"
 
 namespace crm::core {
 
@@ -60,8 +66,14 @@ public:
     security::PasswordHasher hasher;
     security::LoginThrottle loginThrottle;
 
-    // ---- business logic
+    // ---- business logic (shared helpers first: the services below use them)
+    services::AuditTrail auditTrail;
+    services::NotificationService notificationService;
     services::AuthenticationService auth;
+    services::InventoryService inventoryService;
+    services::LabService labService;
+    services::BookingService bookingService;
+    services::MaintenanceService maintenanceService;
 };
 
 }  // namespace crm::core

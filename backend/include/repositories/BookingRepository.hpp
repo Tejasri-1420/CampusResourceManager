@@ -5,6 +5,7 @@
 // about that difference.
 #pragma once
 
+#include <map>
 #include <vector>
 
 #include "models/Booking.hpp"
@@ -29,6 +30,12 @@ public:
     std::vector<models::Booking> findByUser(long long userId) const;
     std::vector<models::Booking> findByStatus(models::BookingStatus status) const;
     int countActiveForUser(long long userId) const;  // for maxActiveBookings()
+
+    // equipment id -> units held by APPROVED bookings at `moment` (std::map
+    // so InventoryService can look up any item in O(log n)).
+    std::map<long long, int> equipmentUnitsInUseAt(const models::DateTime& moment) const;
+    // APPROVED bookings whose end time has passed (to be marked COMPLETED).
+    std::vector<models::Booking> findApprovedEndedBefore(const models::DateTime& moment) const;
 
 protected:
     const char* tableName() const noexcept override { return "bookings"; }

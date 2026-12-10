@@ -4,10 +4,11 @@ A full-stack web application for managing college laboratories, equipment
 bookings, faculty approvals and maintenance — with a **C++17** backend
 (Crow + SQLite) and an HTML/CSS/JavaScript frontend.
 
-> 🚧 Under active development. Current state: **Phase 4a complete**: C++ OOP
-> core, SQLite data layer, secure login (Argon2id, sessions, role-based
-> authorization) and user-management API, with 182 passing tests. Booking,
-> inventory and maintenance endpoints are next. See [docs/PROJECT_LOG.md](docs/PROJECT_LOG.md).
+> 🚧 Under active development. Current state: **Phase 4 complete**. The C++
+> backend is finished: secure login, role-based authorization, inventory,
+> labs, bookings with transactional conflict detection and approvals,
+> priority-based maintenance and notifications, through 39 REST endpoints
+> and 231 passing tests. The web frontend is next. See [docs/PROJECT_LOG.md](docs/PROJECT_LOG.md).
 
 ## Problem
 

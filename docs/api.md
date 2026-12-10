@@ -5,10 +5,12 @@ bodies are JSON. Requests with a body **must** send
 `Content-Type: application/json`, or they get 400. This also blocks
 cross-site form posts (CSRF).
 
-Status: **Phase 4a**. The authentication and user-management endpoints
-below are implemented and tested (`backend/tests/test_api_auth.cpp`).
-Equipment, lab, booking, maintenance, notification and report endpoints
-arrive in Phase 4b.
+Status: **Phase 4b**. Every endpoint below is implemented and tested
+(`backend/tests/test_api_auth.cpp`, `test_api_resources.cpp`). Report and
+CSV-export endpoints arrive in Phase 6.
+
+Every data-changing request (POST/PUT/DELETE except logout) must send a
+JSON body, even if it is just `{}`.
 
 ## Conventions
 
@@ -29,7 +31,9 @@ cannot read it.
 | 403 | `FORBIDDEN` | logged in, but your role may not do this; account deactivated |
 | 404 | `NOT_FOUND` | record or endpoint doesn't exist |
 | 409 | `CONSTRAINT_VIOLATION` | duplicate email or other conflicting data |
-| 409 | `BOOKING_CONFLICT`, `EQUIPMENT_UNAVAILABLE`, `INVALID_STATE_TRANSITION` | (Phase 4b) |
+| 409 | `BOOKING_CONFLICT` | the resource is already reserved for (part of) that time |
+| 409 | `EQUIPMENT_UNAVAILABLE` | damaged / under maintenance / retired equipment, inactive lab |
+| 409 | `INVALID_STATE_TRANSITION` | e.g. approving a rejected booking, cancelling one that has started |
 | 429 | `TOO_MANY_REQUESTS` | 5 failed logins within 15 min: that email is locked for 15 min |
 | 500 | `INTERNAL_ERROR` | unexpected server error (details only in the server log) |
 
@@ -93,6 +97,89 @@ Students also need `rollNumber` and `yearOfStudy`; technicians may have
 ### `PUT /api/users/{id}/status`
 `{"active": false}` deactivates the account and logs it out everywhere.
 Admins can't deactivate themselves. `200 {"user": {...}}`.
+
+## Equipment (`VIEW_EQUIPMENT`; changes need `MANAGE_EQUIPMENT`)
+
+| Method & path | Body | Result |
+|---|---|---|
+| `GET /api/equipment?q=kit&category=IoT&labId=4` | – | `{"equipment":[...]}`. `q` matches name or asset tag, all filters optional |
+| `GET /api/equipment/{id}` | – | `{"equipment":{...}}` |
+| `POST /api/equipment` | `{"assetTag","name","category","labId"?,"quantityTotal","conditionNote"?}` | 201 |
+| `PUT /api/equipment/{id}` | same as POST | 200 (the status is not changed by edits) |
+| `PUT /api/equipment/{id}/status` | `{"status":"RETIRED"}` | 200, or 409 if that change isn't allowed |
+| `DELETE /api/equipment/{id}` | – | 200, or 409 "…Retire it instead" if it has history |
+
+An equipment object:
+
+```json
+{ "id": 4, "assetTag": "ARD-001", "name": "Arduino Uno Kit", "category": "Microcontrollers",
+  "labId": 4, "labName": "IOT-301 IoT & Embedded Lab", "quantityTotal": 25,
+  "status": "AVAILABLE", "effectiveStatus": "AVAILABLE", "availableNow": 22,
+  "bookable": true, "conditionNote": "" }
+```
+`status` is the stored physical state. `effectiveStatus` becomes `BOOKED` when
+every unit is in use right now.
+
+## Labs (`VIEW_LABS`; changes need `MANAGE_LABS`)
+
+| Method & path | Body | Result |
+|---|---|---|
+| `GET /api/labs[?includeInactive=1]` | – | `{"labs":[...]}`. Inactive labs are for admins only |
+| `GET /api/labs/{id}` | – | `{"lab":{...}}` |
+| `GET /api/labs/{id}/schedule?from=2026-11-20&days=7` | – | `{"from","bookings":[...]}` (max 31 days) |
+| `POST /api/labs` | `{"code","name","building"?,"capacity","openTime"?,"closeTime"?,"active"?}` | 201 |
+| `PUT /api/labs/{id}` | same | 200 |
+| `DELETE /api/labs/{id}` | – | 409 if equipment/bookings still refer to it |
+
+## Bookings
+
+| Method & path | Who | Body / notes |
+|---|---|---|
+| `GET /api/bookings?scope=mine` | everyone | your bookings, newest first |
+| `GET /api/bookings?scope=pending` | `APPROVE_BOOKINGS` | requests waiting for approval (not your own) |
+| `GET /api/bookings?scope=all&status=APPROVED` | `VIEW_ALL_BOOKINGS` | every booking |
+| `GET /api/bookings/{id}` | owner, approvers, admins | |
+| `POST /api/bookings` | students: equipment; staff: equipment + labs | `{"resourceType":"EQUIPMENT","resourceId":4,"quantity":2,"start":"2026-12-15T10:00","end":"2026-12-15T12:00","purpose":"..."}` |
+| `PUT /api/bookings/{id}/approve` | `APPROVE_BOOKINGS`, not your own | `{"note"?}`. Availability is re-checked |
+| `PUT /api/bookings/{id}/reject` | `APPROVE_BOOKINGS`, not your own | `{"reason"}` (required) |
+| `PUT /api/bookings/{id}/cancel` | owner, or admin for others | `{}`. Approved bookings only before they start |
+
+Rules: a booking must start in the future, at most 90 days ahead. Equipment
+can be booked for at most 3 days, and labs within one day's opening hours.
+Student requests start `PENDING`, while staff bookings are approved
+automatically. Each role has a limit on active bookings (student 3, faculty
+10, admin 20). Conflicts return `409 BOOKING_CONFLICT`, and damaged or
+retired equipment returns `409 EQUIPMENT_UNAVAILABLE`. Approved bookings
+become `COMPLETED` once they end.
+
+## Maintenance
+
+| Method & path | Who | Body / notes |
+|---|---|---|
+| `GET /api/maintenance?scope=mine` | everyone | tickets you reported |
+| `GET /api/maintenance?scope=queue` | `VIEW_MAINTENANCE` | open tickets, most urgent first |
+| `GET /api/maintenance?scope=worklist` | technicians | your tickets: in progress first, then assigned |
+| `GET /api/maintenance?scope=all&equipmentId=1` | `VIEW_MAINTENANCE` | history |
+| `GET /api/maintenance/next` | technicians | most urgent unassigned ticket, or `null` |
+| `GET /api/maintenance/{id}` | reporter or `VIEW_MAINTENANCE` | |
+| `POST /api/maintenance` | `REPORT_DAMAGE` | `{"equipmentId","priority":"LOW\|MEDIUM\|HIGH\|CRITICAL","description"}`. HIGH/CRITICAL mark the item DAMAGED |
+| `PUT /api/maintenance/{id}/accept` | technicians | `{}`. Equipment goes to UNDER_MAINTENANCE |
+| `PUT /api/maintenance/{id}/assign` | admins | `{"technicianId"}` |
+| `PUT /api/maintenance/{id}/start` | assigned technician / admin | `{}` |
+| `PUT /api/maintenance/{id}/resolve` | assigned technician / admin | `{"note","repaired":true}`. Repaired → item AVAILABLE, otherwise RETIRED |
+| `PUT /api/maintenance/{id}/escalate` | `MANAGE_MAINTENANCE` | `{}`. Raises the priority one level |
+
+## Notifications (your own only)
+
+| Method & path | Body | Result |
+|---|---|---|
+| `GET /api/notifications[?unread=1]` | – | `{"notifications":[...],"unreadCount":2}` (newest first, max 50) |
+| `PUT /api/notifications/{id}/read` | `{}` | 404 if it isn't yours |
+| `PUT /api/notifications/read-all` | `{}` | |
+
+Notifications are sent when a booking is submitted, approved, rejected or
+cancelled, when a ticket is reported (to all technicians), and when a ticket
+is accepted, assigned, started or resolved (to the reporter).
 
 ## Trying it with curl
 

@@ -75,6 +75,11 @@ private:
     crow::json::rvalue json_;
 };
 
+// ?name=value from the URL (empty values count as missing).
+std::optional<std::string> queryParam(const crow::request& request, const char* name);
+// ?name=1 / ?name=true
+bool queryFlag(const crow::request& request, const char* name);
+
 // The value of one cookie from the Cookie header ("" if missing).
 std::string readCookie(const crow::request& request, const std::string& name);
 

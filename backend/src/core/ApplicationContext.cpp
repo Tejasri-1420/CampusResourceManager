@@ -15,6 +15,12 @@ ApplicationContext::ApplicationContext(database::Database& database, const Secur
       audit(database),
       hasher(settings.hashStrength),
       loginThrottle(settings.maxFailedLogins, settings.lockout, settings.lockout),
-      auth(users, sessions, audit, hasher, loginThrottle, settings.sessionLifetime) {}
+      auditTrail(audit),
+      notificationService(notifications),
+      auth(users, sessions, audit, hasher, loginThrottle, settings.sessionLifetime),
+      inventoryService(equipment, labs, bookings, auditTrail),
+      labService(labs, bookings, auditTrail),
+      bookingService(database, bookings, equipment, labs, notificationService, auditTrail),
+      maintenanceService(database, maintenance, equipment, users, notificationService, auditTrail) {}
 
 }  // namespace crm::core
