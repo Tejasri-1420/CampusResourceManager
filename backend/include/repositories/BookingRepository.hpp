@@ -36,6 +36,8 @@ public:
     std::map<long long, int> equipmentUnitsInUseAt(const models::DateTime& moment) const;
     // APPROVED bookings whose end time has passed (to be marked COMPLETED).
     std::vector<models::Booking> findApprovedEndedBefore(const models::DateTime& moment) const;
+    // PENDING requests whose start time has passed (nobody approved them in time).
+    std::vector<models::Booking> findPendingStartedBefore(const models::DateTime& moment) const;
 
 protected:
     const char* tableName() const noexcept override { return "bookings"; }

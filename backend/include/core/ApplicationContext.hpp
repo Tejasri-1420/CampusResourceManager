@@ -33,6 +33,7 @@
 #include "services/LabService.hpp"
 #include "services/MaintenanceService.hpp"
 #include "services/NotificationService.hpp"
+#include "services/ReportService.hpp"
 
 namespace crm::core {
 
@@ -74,6 +75,7 @@ public:
     services::LabService labService;
     services::BookingService bookingService;
     services::MaintenanceService maintenanceService;
+    services::ReportService reportService;
 };
 
 }  // namespace crm::core

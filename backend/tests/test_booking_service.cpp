@@ -202,6 +202,30 @@ TEST_F(BookingServiceTest, FinishedBookingsBecomeCompleted) {
     EXPECT_EQ(context->bookings.getById(2).status(), BookingStatus::Pending);  // pending stays pending
 }
 
+TEST_F(BookingServiceTest, UnapprovedRequestsExpireWhenTheirStartTimePasses) {
+    const int unreadBefore = context->notificationService.unreadCount(*otherStudent);
+    // 22 Nov: #2 (21 Nov) has started; #8 (23 Nov) and #4 (24 Nov) are still in the future.
+    EXPECT_EQ(bookings().expireStaleRequests(DateTime::parse("2026-11-22 08:00")), 1);
+    const Booking expired = context->bookings.getById(2);
+    EXPECT_EQ(expired.status(), BookingStatus::Cancelled);
+    EXPECT_NE(expired.decisionNote().find("Expired"), std::string::npos);
+    EXPECT_EQ(context->notificationService.unreadCount(*otherStudent), unreadBefore + 1);
+    EXPECT_EQ(context->bookings.getById(8).status(), BookingStatus::Pending);
+
+    // Lists run the clean-up themselves, so approvers never see stale requests.
+    EXPECT_TRUE(bookings().listPendingApprovals(*faculty, DateTime::parse("2026-12-10 09:00")).empty());
+}
+
+TEST(BookingExpiryModelTest, OnlyStartedPendingRequestsCanExpire) {
+    const auto slot = TimeSlot::parse("2026-11-20 10:00", "2026-11-20 11:00");
+    Booking pending(1, 5, ResourceType::Equipment, 3, 1, slot, "");
+    EXPECT_THROW(pending.expire(DateTime::parse("2026-11-20 09:59")), InvalidStateTransitionException);
+    pending.expire(DateTime::parse("2026-11-20 10:00"));
+    EXPECT_EQ(pending.status(), BookingStatus::Cancelled);
+    Booking approved(2, 5, ResourceType::Equipment, 3, 1, slot, "", BookingStatus::Approved);
+    EXPECT_THROW(approved.expire(DateTime::parse("2026-11-21 10:00")), InvalidStateTransitionException);
+}
+
 TEST_F(BookingServiceTest, ViewingSomeoneElsesBooking) {
     EXPECT_THROW(bookings().get(*student, 2), UnauthorizedAccessException);
     EXPECT_NO_THROW(bookings().get(*otherStudent, 2));  // owner

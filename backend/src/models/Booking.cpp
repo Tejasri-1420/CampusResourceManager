@@ -100,6 +100,17 @@ void Booking::complete(const DateTime& now) {
     status_ = BookingStatus::Completed;
 }
 
+void Booking::expire(const DateTime& now) {
+    if (status_ != BookingStatus::Pending) {
+        throw InvalidStateTransitionException("Only pending requests can expire");
+    }
+    if (now < slot_.start()) {
+        throw InvalidStateTransitionException("A request can only expire once its start time has passed");
+    }
+    status_ = BookingStatus::Cancelled;
+    decisionNote_ = "Expired: not approved before the start time";
+}
+
 void Booking::restoreDecision(std::optional<long long> decidedBy, std::string note) {
     decidedBy_ = decidedBy;
     decisionNote_ = std::move(note);

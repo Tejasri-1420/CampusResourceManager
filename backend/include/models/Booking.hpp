@@ -66,6 +66,9 @@ public:
     void reject(long long approverId, const std::string& reason);  // reason is required
     void cancel(const DateTime& now);
     void complete(const DateTime& now);
+    // A PENDING request nobody approved before its start time -> CANCELLED,
+    // with an explanatory note. Throws if it is not pending or hasn't started.
+    void expire(const DateTime& now);
 
     // Used only by the repository when loading an existing row.
     void restoreDecision(std::optional<long long> decidedBy, std::string note);

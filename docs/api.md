@@ -181,6 +181,20 @@ Notifications are sent when a booking is submitted, approved, rejected or
 cancelled, when a ticket is reported (to all technicians), and when a ticket
 is accepted, assigned, started or resolved (to the reporter).
 
+## Analytics and audit (admins)
+
+| Method & path | Permission | Result |
+|---|---|---|
+| `GET /api/reports/summary` | `VIEW_ANALYTICS` | `{labs:{total,active}, equipment:{items,units,byStatus}, bookings:{byStatus}, maintenance:{byStatus,openByPriority}, users:{byRole}}`. Equipment counts use the live status (incl. `BOOKED`) |
+| `GET /api/reports/lab-utilization?days=30` | `VIEW_ANALYTICS` | `{from, days, labs:[{labId,code,name,bookedMinutes,availableMinutes,percent}]}`. The share of each active lab's opening hours used by approved/completed bookings, highest first |
+| `GET /api/audit?limit=20` | `VIEW_AUDIT_LOG` | `{entries:[{id,userName,action,entityType,entityId,details,createdAt}]}`, newest first (max 200) |
+
+The usage, maintenance and inventory reports and CSV export arrive in Phase 6.
+
+Pending requests that were not approved before their start time are
+cancelled automatically, with the note "Expired: …", and the requester is
+notified. This runs whenever bookings are listed.
+
 ## Trying it with curl
 
 ```bash

@@ -104,6 +104,14 @@ std::vector<Booking> BookingRepository::findApprovedEndedBefore(const DateTime& 
     return collect(statement);
 }
 
+std::vector<Booking> BookingRepository::findPendingStartedBefore(const DateTime& moment) const {
+    auto guard = db_.lock();
+    database::Statement statement =
+        prepare(selectSql() + " WHERE status = 'PENDING' AND start_time <= ? ORDER BY start_time");
+    statement.bind(1, moment.toString());
+    return collect(statement);
+}
+
 int BookingRepository::countActiveForUser(long long userId) const {
     auto guard = db_.lock();
     database::Statement statement = prepare(

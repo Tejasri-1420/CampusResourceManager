@@ -4,11 +4,12 @@ A full-stack web application for managing college laboratories, equipment
 bookings, faculty approvals and maintenance — with a **C++17** backend
 (Crow + SQLite) and an HTML/CSS/JavaScript frontend.
 
-> 🚧 Under active development. Current state: **Phase 4 complete**. The C++
-> backend is finished: secure login, role-based authorization, inventory,
-> labs, bookings with transactional conflict detection and approvals,
-> priority-based maintenance and notifications, through 39 REST endpoints
-> and 231 passing tests. The web frontend is next. See [docs/PROJECT_LOG.md](docs/PROJECT_LOG.md).
+> 🚧 Under active development. Current state: **Phase 5a complete**. The C++
+> backend is finished (42 REST endpoints, 239 passing tests). The web app has
+> login and registration, a role-specific dashboard for students, faculty,
+> technicians and admins (book → approve → notify works end to end),
+> notifications and a profile page. The management pages are next. See
+> [docs/PROJECT_LOG.md](docs/PROJECT_LOG.md).
 
 ## Problem
 
@@ -68,8 +69,8 @@ ctest --preset dev
 ./build/dev/bin/crm_server
 ```
 
-Then open <http://localhost:8080/>. You should see **Backend online** with
-the SQLite version and `C++17 (201703)`.
+Then open <http://localhost:8080/> and sign in. The public status page is
+at <http://localhost:8080/pages/status.html>.
 
 ### Configuration (environment variables)
 

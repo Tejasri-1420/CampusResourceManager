@@ -13,7 +13,8 @@ decided. Update it at the end of every work session.
 | 3 | Database: schema.sql, seed.sql, Database/Statement/Transaction RAII, initializer, `Repository<T>` template + 7 repositories | ✅ done 2026-11-18. 141/141 tests pass (also with `-j 8`), 0 compiler warnings. Server creates and seeds `data/campus.db` on first start and keeps it on restart |
 | 4a | libsodium, PasswordHasher, LoginThrottle, sessions, AuthenticationService, ApplicationContext, HTTP layer (security headers, JSON errors, validation), auth + user-management API | ✅ done 2026-12-10. 182/182 tests pass (also with `-j 8`), 0 compiler warnings. Verified over real HTTP (login 123 ms with Argon2id 64 MB) |
 | 4b | Inventory, Lab, Booking, Maintenance, Notification services + 30 REST endpoints (39 in total) | ✅ done 2026-12-10. 231/231 tests pass (also with `-j 8`), 0 compiler warnings. Booking → approval → notification and maintenance flows verified on the live server |
-| 5 | Frontend: login/register, role dashboards, management pages | ⏳ next |
+| 5a | Design system, app shell, login/register, role dashboards (13 widgets), notifications, profile; ReportService summary + lab utilization, audit feed; request expiry | ✅ done 2026-12-10. 239/239 tests pass. Checked in a browser as admin, student, faculty and technician (book → approve flow), at desktop and phone width |
+| 5b | Equipment, Labs, Bookings, Maintenance and Users management pages | ⏳ next |
 | 6 | Advanced: conflict detection hardening, priority queue, analytics, CSV, audit | ⏳ |
 | 7 | Testing & debugging: full test suite, API authorization tests | ⏳ |
 | 8 | Deployment & documentation: README, screenshots, demo video, report | ⏳ |
@@ -150,6 +151,25 @@ See `docs/architecture.md` §5 (D1–D10). Additions:
   (`/accept`, `/assign`, `/start`, `/resolve`, `/escalate`) instead of one
   generic `PUT /api/maintenance/{id}`, so every state change has its own
   permission check and audit entry.
+
+- **2026-12-10: Frontend without a framework.** ES modules, a tiny
+  `h()` element builder and a CSS design system. Nothing is inserted with
+  `innerHTML`, so user text can't become code (XSS).
+- **2026-12-10: The dashboard is driven by the server.** `GET /api/auth/me`
+  returns `dashboardWidgets()` (a C++ virtual function), and the page draws
+  whichever widgets it gets from a JS registry.
+- **2026-12-10: Numbers come from C++.** Dashboard counts and lab utilization
+  are computed by ReportService; the browser only displays them.
+- **2026-12-10: Chart.js 4.4.1** is loaded on demand from jsDelivr with
+  Subresource Integrity (sha384), so a changed CDN file is refused.
+- **2026-12-10: No Google Fonts**: a system font stack (works offline, and
+  no third-party requests).
+- **2026-12-10: Stale requests expire** (bug found while testing the UI).
+  Pending requests whose start time passed are now CANCELLED with an
+  "Expired" note and the requester is notified (`Booking::expire`,
+  `BookingService::expireStaleRequests`).
+- **2026-12-10: `labops:data-changed` event.** After any action, every
+  widget and the unread counter reload.
 
 ## Known issues / notes
 

@@ -74,6 +74,9 @@ public:
     // Marks APPROVED bookings that have ended as COMPLETED. Runs before every
     // list, so the status users see is always up to date.
     int completeFinished(const models::DateTime& now);
+    // Cancels PENDING requests whose start time passed before anyone approved
+    // them, and tells the requester. Also runs before every list.
+    int expireStaleRequests(const models::DateTime& now);
 
     std::string describeResource(const models::Booking& booking) const;  // "CSL-102 Networks Lab"
 

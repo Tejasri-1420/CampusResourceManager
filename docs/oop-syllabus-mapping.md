@@ -133,6 +133,15 @@ Paths are relative to `backend/include/` (headers) or `backend/src/` (.cpp).
 | Runtime polymorphism driving a rule | `BookingService::create()` uses the virtual `actor.maxActiveBookings()` | | `BookingServiceTest.ActiveBookingLimitComesFromTheRole` |
 | STL algorithm with a lambda | `std::copy_if` + `std::back_inserter` in `BookingService::listPendingApprovals()` | | `BookingServiceTest.ListsRespectRoles` |
 
+## Further uses added in Phase 5a (analytics for the dashboards)
+
+| Topic | Where | How | Proof |
+|---|---|---|---|
+| Function template with a deduced return type | `util/Algorithms.hpp::countBy(container, keyFunction)` returns `std::map<Key, int>`, where `Key` is deduced from what the lambda returns (`decltype` + `std::decay_t`). Used 4× in `ReportService::summary()` with different element and key types | | `CountByTest.CountsAnyContainerByAnyKey`, `ReportServiceTest.SummaryCountsTheSeedData` |
+| Function template over enums | `ReportRoutes.cpp::countsJson<Enum>()` turns any `std::map<Enum,int>` into JSON, using the right `toString()` overload for each enum | | `ReportApiTest.SummaryUtilizationAndAuditEndpoints` |
+| Friend function in real analytics | `ReportService::labUtilization()` uses `intersect(TimeSlot, TimeSlot)` to count only the part of a booking inside the reporting window | | `ReportServiceTest.LabUtilizationUsesOpeningHours` |
+| Runtime polymorphism shown in the UI | `frontend/js/pages/dashboard.js` draws the widgets named by `User::dashboardWidgets()`: four roles, four different dashboards, one page | | checked in the browser for all 4 roles |
+
 ---
 
 ## Operator overloading: fundamentals and restrictions

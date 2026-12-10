@@ -38,6 +38,7 @@ void registerInventoryRoutes(HttpApp& app, core::ApplicationContext& context);  
 void registerBookingRoutes(HttpApp& app, core::ApplicationContext& context);
 void registerMaintenanceRoutes(HttpApp& app, core::ApplicationContext& context);
 void registerNotificationRoutes(HttpApp& app, core::ApplicationContext& context);
+void registerReportRoutes(HttpApp& app, core::ApplicationContext& context);  // reports + audit
 void registerStaticRoutes(HttpApp& app, const RouteSettings& settings);  // "/" and the "/<path>" catch-all
 
 // Registers all of the above, with the catch-all LAST.

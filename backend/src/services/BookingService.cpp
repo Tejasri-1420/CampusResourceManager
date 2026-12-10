@@ -204,14 +204,31 @@ int BookingService::completeFinished(const DateTime& now) {
     return static_cast<int>(finished.size());
 }
 
+int BookingService::expireStaleRequests(const DateTime& now) {
+    database::Transaction transaction(db_);
+    std::vector<Booking> stale = bookings_.findPendingStartedBefore(now);
+    for (Booking& booking : stale) {
+        booking.expire(now);
+        bookings_.update(booking);
+        notifications_.notify(booking.userId(), NotificationType::BookingCancelled,
+                              "Request #" + std::to_string(booking.id()) + " (" + describeResource(booking) +
+                                  ") expired because it was not approved before " +
+                                  booking.slot().start().toString() + ".");
+    }
+    transaction.commit();
+    return static_cast<int>(stale.size());
+}
+
 std::vector<Booking> BookingService::listMine(const User& actor, const DateTime& now) {
     completeFinished(now);
+    expireStaleRequests(now);
     return bookings_.findByUser(actor.id());
 }
 
 std::vector<Booking> BookingService::listPendingApprovals(const User& actor, const DateTime& now) {
     actor.require(Permission::ApproveBookings);
     completeFinished(now);
+    expireStaleRequests(now);
     const std::vector<Booking> pending = bookings_.findByStatus(BookingStatus::Pending);
     std::vector<Booking> others;  // your own requests are not yours to approve
     std::copy_if(pending.begin(), pending.end(), std::back_inserter(others),
@@ -223,6 +240,7 @@ std::vector<Booking> BookingService::listAll(const User& actor, std::optional<Bo
                                              const DateTime& now) {
     actor.require(Permission::ViewAllBookings);
     completeFinished(now);
+    expireStaleRequests(now);
     return status ? bookings_.findByStatus(*status) : bookings_.findAll();
 }
 
