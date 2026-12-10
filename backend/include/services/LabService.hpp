@@ -37,7 +37,7 @@ public:
     std::vector<models::Lab> list(const models::User& actor, bool includeInactive = false) const;
     models::Lab get(const models::User& actor, long long id) const;
 
-    // Active (pending + approved) bookings of one lab between `from` and `to`.
+    // Pending, approved and completed bookings of one lab between `from` and `to`.
     std::vector<models::Booking> schedule(const models::User& actor, long long labId,
                                           const models::DateTime& from, const models::DateTime& to) const;
 

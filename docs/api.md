@@ -126,7 +126,7 @@ every unit is in use right now.
 |---|---|---|
 | `GET /api/labs[?includeInactive=1]` | – | `{"labs":[...]}`. Inactive labs are for admins only |
 | `GET /api/labs/{id}` | – | `{"lab":{...}}` |
-| `GET /api/labs/{id}/schedule?from=2026-11-20&days=7` | – | `{"from","bookings":[...]}` (max 31 days) |
+| `GET /api/labs/{id}/schedule?from=2026-11-20&days=7` | – | `{"from","bookings":[...]}`: pending, approved and completed bookings (max 31 days) |
 | `POST /api/labs` | `{"code","name","building"?,"capacity","openTime"?,"closeTime"?,"active"?}` | 201 |
 | `PUT /api/labs/{id}` | same | 200 |
 | `DELETE /api/labs/{id}` | – | 409 if equipment/bookings still refer to it |

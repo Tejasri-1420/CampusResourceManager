@@ -186,6 +186,49 @@ export function confirmAction(title, description, confirmLabel = "Confirm", tone
     .then((result) => result === true);
 }
 
+// ------------------------------------------------------- tables & tabs
+
+// dataTable([{ label, render: (row) => node|text, class? }], rows, emptyNode)
+export function dataTable(columns, rows, empty) {
+  if (!rows.length) return empty;
+  return h("div", { class: "table-wrap" },
+    h("table", { class: "table" },
+      h("thead", {}, h("tr", {}, columns.map((c) => h("th", { class: c.class ?? "", scope: "col" }, c.label)))),
+      h("tbody", {}, rows.map((row) => h("tr", {}, columns.map((c) => h("td", { class: c.class ?? "" }, c.render(row))))))));
+}
+
+// tabs([{ id, label, count? }], activeId, onSelect) -> element with .setActive(id)
+export function tabs(items, activeId, onSelect) {
+  const buttons = new Map();
+  const bar = h("div", { class: "tabs", role: "tablist" }, items.map((item) => {
+    const button = h("button", { class: "tab", type: "button", role: "tab", onClick: () => { bar.setActive(item.id); onSelect(item.id); } },
+      item.label, item.count !== undefined ? h("span", { class: "count-pill" }, String(item.count)) : null);
+    buttons.set(item.id, button);
+    return button;
+  }));
+  bar.setActive = (id) => {
+    for (const [key, button] of buttons) {
+      button.classList.toggle("active", key === id);
+      button.setAttribute("aria-selected", String(key === id));
+    }
+  };
+  bar.setActive(activeId);
+  return bar;
+}
+
+// Waits until the user stops typing before running `fn` (fewer requests).
+export function debounce(fn, milliseconds = 300) {
+  let timer;
+  return (...args) => { clearTimeout(timer); timer = setTimeout(() => fn(...args), milliseconds); };
+}
+
+// Shown when a page needs a permission this user doesn't have. (The server
+// would refuse the requests anyway; this just explains it nicely.)
+export function noAccess(what) {
+  return h("section", { class: "card" }, emptyState("shield", "You don't have access to this page",
+    `Your role can't ${what}. Ask an administrator if you think this is wrong.`));
+}
+
 // A labelled form field: field("Email", h("input", {...}), "hint text")
 export function field(label, control, hint) {
   const id = control.id || `f-${Math.random().toString(36).slice(2, 9)}`;

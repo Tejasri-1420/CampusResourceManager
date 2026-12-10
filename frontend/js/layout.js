@@ -12,12 +12,19 @@
 import { api } from "./api.js";
 import { h, icon, initials, badge, toast, onDataChanged } from "./dom.js";
 
-// Pages that exist so far. Phase 5b adds equipment, labs, bookings,
-// maintenance and users; Phase 6 adds analytics.
+// `requires`: the item is only shown to roles with that permission.
+// (Phase 6 adds Analytics & reports.)
 const NAV = [
   { section: "Overview" },
   { id: "dashboard", href: "/pages/dashboard.html", label: "Dashboard", icon: "dashboard" },
   { id: "notifications", href: "/pages/notifications.html", label: "Notifications", icon: "bell", counter: true },
+  { section: "Resources" },
+  { id: "equipment", href: "/pages/equipment.html", label: "Equipment", icon: "box", requires: "VIEW_EQUIPMENT" },
+  { id: "labs", href: "/pages/labs.html", label: "Laboratories", icon: "flask", requires: "VIEW_LABS" },
+  { id: "bookings", href: "/pages/bookings.html", label: "Bookings", icon: "calendar" },
+  { id: "maintenance", href: "/pages/maintenance.html", label: "Maintenance", icon: "wrench" },
+  { section: "Administration", requires: "MANAGE_USERS" },
+  { id: "users", href: "/pages/users.html", label: "Users", icon: "users", requires: "MANAGE_USERS" },
   { section: "Account" },
   { id: "profile", href: "/pages/profile.html", label: "Profile & security", icon: "user" },
 ];
@@ -30,8 +37,8 @@ export async function initPage({ title, active }) {
   const unreadCounters = [];
   const navItems = [];
   for (const item of NAV) {
-    if (item.section) { navItems.push(h("div", { class: "nav-section" }, item.section)); continue; }
     if (item.requires && !can(item.requires)) continue;
+    if (item.section) { navItems.push(h("div", { class: "nav-section" }, item.section)); continue; }
     const counter = item.counter ? h("span", { class: "dot-count count hidden" }) : null;
     if (counter) unreadCounters.push(counter);
     navItems.push(h("a", { href: item.href, class: item.id === active ? "active" : "",

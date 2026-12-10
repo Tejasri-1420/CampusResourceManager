@@ -75,6 +75,7 @@ export const WIDGETS = {
   // ========================================================= students
   "available-equipment": {
     title: "Available equipment", icon: "box", span: 8,
+    action: () => h("a", { class: "btn sm ghost", href: "/pages/equipment.html" }, "Browse all"),
     async render() {
       const { equipment } = await api.get("/api/equipment");
       const free = equipment.filter((item) => item.bookable && item.availableNow > 0).slice(0, 6);
@@ -91,6 +92,7 @@ export const WIDGETS = {
 
   "my-bookings": {
     title: "My upcoming bookings", icon: "calendar", span: 6,
+    action: () => h("a", { class: "btn sm ghost", href: "/pages/bookings.html" }, "All bookings"),
     async render() {
       const { bookings } = await api.get("/api/bookings?scope=mine");
       const upcoming = bookings.filter((b) => ACTIVE.has(b.status) && isUpcoming(b))
@@ -116,6 +118,7 @@ export const WIDGETS = {
   // ========================================================== faculty
   "pending-approvals": {
     title: "Requests waiting for you", icon: "check", span: 8,
+    action: () => h("a", { class: "btn sm ghost", href: "/pages/bookings.html?tab=pending" }, "Open bookings"),
     async render() {
       const { bookings } = await api.get("/api/bookings?scope=pending");
       if (!bookings.length) return emptyState("check", "Nothing to approve", "New student requests will appear here.");
@@ -196,6 +199,7 @@ export const WIDGETS = {
 
   "equipment-under-maintenance": {
     title: "Out of service", icon: "alert", span: 12,
+    action: () => h("a", { class: "btn sm ghost", href: "/pages/maintenance.html" }, "Maintenance"),
     async render() {
       const { equipment } = await api.get("/api/equipment");
       const out = equipment.filter((item) => item.status === "UNDER_MAINTENANCE" || item.status === "DAMAGED");

@@ -69,6 +69,18 @@ std::vector<Booking> BookingRepository::findActiveOverlapping(ResourceType type,
     return collect(statement);
 }
 
+std::vector<Booking> BookingRepository::findScheduled(ResourceType type, long long resourceId,
+                                                      const TimeSlot& slot) const {
+    const char* resourceColumn = type == ResourceType::Lab ? "lab_id" : "equipment_id";
+    auto guard = db_.lock();
+    database::Statement statement = prepare(
+        selectSql() + " WHERE " + resourceColumn +
+        " = ? AND status IN ('PENDING', 'APPROVED', 'COMPLETED') AND start_time < ? AND end_time > ?"
+        " ORDER BY start_time");
+    statement.bindAll(resourceId, slot.end().toString(), slot.start().toString());
+    return collect(statement);
+}
+
 std::vector<Booking> BookingRepository::findByUser(long long userId) const {
     auto guard = db_.lock();
     database::Statement statement =

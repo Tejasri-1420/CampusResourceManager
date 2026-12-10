@@ -27,6 +27,12 @@ public:
                                                        long long resourceId,
                                                        const models::TimeSlot& slot) const;
 
+    // Everything that occupies (or occupied) the resource in `slot`:
+    // PENDING, APPROVED and COMPLETED. Used for schedules, where past
+    // bookings must still show; conflict checks use findActiveOverlapping.
+    std::vector<models::Booking> findScheduled(models::ResourceType type, long long resourceId,
+                                               const models::TimeSlot& slot) const;
+
     std::vector<models::Booking> findByUser(long long userId) const;
     std::vector<models::Booking> findByStatus(models::BookingStatus status) const;
     int countActiveForUser(long long userId) const;  // for maxActiveBookings()

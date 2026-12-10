@@ -108,6 +108,16 @@ TEST_F(ResourceServiceTest, LabManagement) {
     EXPECT_NO_THROW(labs.remove(*admin, added.id()));
 }
 
+TEST_F(ResourceServiceTest, LabScheduleStillShowsCompletedBookings) {
+    context->bookingService.completeFinished(DateTime::parse("2026-12-10 09:00"));  // #3 -> COMPLETED
+    const auto schedule = context->labService.schedule(*student, 2, DateTime::parse("2026-11-20 00:00"),
+                                                       DateTime::parse("2026-11-21 00:00"));
+    ASSERT_EQ(schedule.size(), 1u);
+    EXPECT_EQ(schedule[0].status(), BookingStatus::Completed);
+    // ...but a completed booking never blocks new requests:
+    EXPECT_TRUE(context->bookings.findActiveOverlapping(ResourceType::Lab, 2, schedule[0].slot()).empty());
+}
+
 TEST_F(ResourceServiceTest, LabScheduleShowsActiveBookings) {
     const auto schedule = context->labService.schedule(*student, 2, DateTime::parse("2026-11-20 00:00"),
                                                        DateTime::parse("2026-11-21 00:00"));

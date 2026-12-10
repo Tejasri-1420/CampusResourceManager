@@ -44,7 +44,7 @@ std::vector<models::Booking> LabService::schedule(const User& actor, long long l
         throw exceptions::ValidationException("A schedule can cover at most " +
                                               std::to_string(kMaxScheduleDays) + " days");
     }
-    return bookings_.findActiveOverlapping(models::ResourceType::Lab, labId, window);
+    return bookings_.findScheduled(models::ResourceType::Lab, labId, window);  // incl. completed
 }
 
 Lab LabService::add(const User& actor, const LabDraft& draft) {

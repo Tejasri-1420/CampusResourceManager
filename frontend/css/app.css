@@ -151,6 +151,9 @@ svg.icon.xl { width: 40px; height: 40px; stroke-width: 1.5; }
 .card-body.flush { padding: 0; }
 
 .grid { display: grid; gap: var(--space-5); }
+/* Grid children may shrink below their content's width, so wide content
+   (tables, the week schedule) scrolls inside its card, not the whole page. */
+.grid > *, .card { min-width: 0; }
 .dashboard-grid { grid-template-columns: repeat(12, 1fr); }
 .span-12 { grid-column: span 12; }
 .span-8 { grid-column: span 8; }
@@ -252,6 +255,48 @@ table.table { width: 100%; border-collapse: collapse; }
 .timeline-item { display: flex; gap: var(--space-3); padding: var(--space-3) var(--space-5); border-bottom: 1px solid var(--border); }
 .timeline-item:last-child { border-bottom: none; }
 .timeline-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-top: 7px; flex-shrink: 0; }
+
+/* toolbars, tabs and table cells used by the management pages */
+.toolbar { display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center;
+           padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border); }
+.toolbar .input { width: auto; min-width: 160px; }
+.toolbar .search { position: relative; flex: 1; min-width: 200px; }
+.toolbar .search .icon { position: absolute; left: 12px; top: 11px; color: var(--text-faint); }
+.toolbar .search .input { width: 100%; padding-left: 38px; }
+.toolbar .spacer { flex: 1; }
+
+.tabs { display: flex; gap: var(--space-1); flex-wrap: wrap; }
+.tab { height: 34px; padding: 0 var(--space-4); border-radius: var(--radius-sm); border: 1px solid transparent;
+       background: transparent; color: var(--text-muted); font: inherit; font-weight: 550; cursor: pointer; }
+.tab:hover { color: var(--text); background: var(--surface-2); }
+.tab.active { color: var(--text); background: var(--surface-3); border-color: var(--border-strong); }
+.tab .count-pill { margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--accent-soft);
+                   color: var(--accent); font-size: 0.72rem; }
+
+.cell-title { font-weight: 550; }
+.cell-sub { color: var(--text-muted); font-size: 0.8rem; }
+.cell-actions { text-align: right; white-space: nowrap; }
+.cell-actions .btn + .btn { margin-left: var(--space-1); }
+.availability { min-width: 140px; }
+.availability .progress { margin-bottom: 4px; }
+.progress > span.warn { background: var(--warning); }
+.progress > span.full { background: var(--danger); }
+
+.lab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-4); }
+.lab-card { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5); }
+.lab-card.inactive { opacity: 0.6; }
+.lab-card .facts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); color: var(--text-muted); font-size: 0.85rem; }
+.lab-card .facts span { display: flex; align-items: center; gap: 6px; }
+.lab-card .btn-row { justify-content: flex-start; margin-top: auto; }
+
+.schedule { display: grid; grid-template-columns: repeat(7, minmax(120px, 1fr)); gap: var(--space-2); overflow-x: auto; }
+.schedule-day { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+                min-height: 140px; padding: var(--space-2); }
+.schedule-day.today { border-color: var(--accent); }
+.schedule-day h3 { font-size: 0.78rem; color: var(--text-muted); margin-bottom: var(--space-2); }
+.slot { padding: 6px 8px; border-radius: 6px; background: var(--accent-soft); margin-bottom: 6px; font-size: 0.78rem; }
+.slot.pending { background: var(--warning-soft); }
+.slot strong { display: block; }
 
 /* ------------------------------------------- 7. states, dialogs, toasts */
 .state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2);

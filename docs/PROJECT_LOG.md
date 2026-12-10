@@ -14,8 +14,8 @@ decided. Update it at the end of every work session.
 | 4a | libsodium, PasswordHasher, LoginThrottle, sessions, AuthenticationService, ApplicationContext, HTTP layer (security headers, JSON errors, validation), auth + user-management API | ✅ done 2026-12-10. 182/182 tests pass (also with `-j 8`), 0 compiler warnings. Verified over real HTTP (login 123 ms with Argon2id 64 MB) |
 | 4b | Inventory, Lab, Booking, Maintenance, Notification services + 30 REST endpoints (39 in total) | ✅ done 2026-12-10. 231/231 tests pass (also with `-j 8`), 0 compiler warnings. Booking → approval → notification and maintenance flows verified on the live server |
 | 5a | Design system, app shell, login/register, role dashboards (13 widgets), notifications, profile; ReportService summary + lab utilization, audit feed; request expiry | ✅ done 2026-12-10. 239/239 tests pass. Checked in a browser as admin, student, faculty and technician (book → approve flow), at desktop and phone width |
-| 5b | Equipment, Labs, Bookings, Maintenance and Users management pages | ⏳ next |
-| 6 | Advanced: conflict detection hardening, priority queue, analytics, CSV, audit | ⏳ |
+| 5b | Equipment, Labs (week schedule), Bookings, Maintenance and Users pages; permission-aware navigation; admin dialogs | ✅ done 2026-12-10. 240/240 tests pass. Every page checked in the browser as admin and student |
+| 6 | Analytics page, usage/maintenance/inventory reports, CSV export, audit-log page | ⏳ next |
 | 7 | Testing & debugging: full test suite, API authorization tests | ⏳ |
 | 8 | Deployment & documentation: README, screenshots, demo video, report | ⏳ |
 
@@ -170,6 +170,17 @@ See `docs/architecture.md` §5 (D1–D10). Additions:
   `BookingService::expireStaleRequests`).
 - **2026-12-10: `labops:data-changed` event.** After any action, every
   widget and the unread counter reload.
+
+- **2026-12-10: Lab schedules include COMPLETED bookings** (bug found in
+  the browser: past bookings vanished once completed). The new
+  `BookingRepository::findScheduled()` is used for display; conflict checks
+  still use `findActiveOverlapping()` (pending + approved only).
+- **2026-12-10: Wide content scrolls inside its card.** Grid items get
+  `min-width: 0`, so tables and the 7-day schedule never make the whole page
+  scroll sideways (found in the browser).
+- **2026-12-10: Navigation follows permissions.** Menu items and whole
+  sections are hidden when the role lacks the permission, and pages opened
+  directly show a "no access" message. The server still enforces everything.
 
 ## Known issues / notes
 
