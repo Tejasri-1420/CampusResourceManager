@@ -1,0 +1,110 @@
+# Project Log
+
+The single record of what is done, what is pending and why things were
+decided. Update it at the end of every work session.
+
+## Phase status
+
+| Phase | Scope | Status |
+|---|---|---|
+| 1 | Setup: architecture, folders, CMake, dependencies, health endpoint | ✅ done 2026-11-18 — builds with 0 warnings, 4/4 tests pass, `/api/health` verified in browser |
+| 2a | Enums, `DateTime`, `TimeSlot`, exceptions, `User` hierarchy + factory | ✅ done 2026-11-18 — 45/45 tests pass, 0 compiler warnings |
+| 2b | `PersistentEntity`, `Equipment`, `Lab`, `Booking`, `MaintenanceRequest`, `Notification`, `AuditLog`, conflict detection, `MaintenanceQueue`, CSV file I/O, 3 demos | ✅ done 2026-11-18 — 98/98 tests pass (also with `ctest -j 8`), 0 compiler warnings, all demos run |
+| 3 | Database: schema.sql, seed.sql, Database/Statement/Transaction RAII, initializer, `Repository<T>` template + 7 repositories | ✅ done 2026-11-18. 141/141 tests pass (also with `-j 8`), 0 compiler warnings. Server creates and seeds `data/campus.db` on first start and keeps it on restart |
+| 4 | Backend: libsodium auth + sessions, REST routes, services wired to SQLite | ⏳ next |
+| 5 | Frontend: login/register, role dashboards, management pages | ⏳ |
+| 6 | Advanced: conflict detection hardening, priority queue, analytics, CSV, audit | ⏳ |
+| 7 | Testing & debugging: full test suite, API authorization tests | ⏳ |
+| 8 | Deployment & documentation: README, screenshots, demo video, report | ⏳ |
+
+## Six-week roadmap
+
+| Week | Work | Done when |
+|---|---|---|
+| 1 | Phase 1 ✅ · Phase 2a: enums, `DateTime`, `TimeSlot`, `User` hierarchy, exceptions | unit tests for overlap + polymorphism pass |
+| 2 | Phase 2b: `Equipment`, `Lab`, `Booking`, `MaintenanceRequest`, operators, templates, CSV I/O · Phase 3: schema, RAII DB wrappers, repositories | repository CRUD + FK tests pass |
+| 3 | Phase 4: libsodium, AuthenticationService, sessions cookie, Equipment/Lab/Booking routes, BookingService conflict detection | curl tests for login, 401/403, 409 conflict |
+| 4 | Phase 4/6: Maintenance + priority queue, notifications, audit log · Phase 5 starts: layout shell, login, dashboards | technician can process tickets in priority order |
+| 5 | Phase 5: all management pages, analytics with Chart.js, CSV export | every page works for every role, no dead buttons |
+| 6 | Phase 7 + 8: full tests, bug fixing, deployment, README, diagrams, screenshots, video, report | fresh clone builds and runs from README alone |
+
+## Architectural decisions
+
+See `docs/architecture.md` §5 (D1–D10). Additions:
+
+- **2026-11-18 — Dependencies via CMake FetchContent.** No package manager
+  needed; exact versions pinned (Crow 1.2.1, Asio 1.30.2, SQLite 3.49.1,
+  GoogleTest 1.15.2). We define our own small targets instead of running the
+  libraries' own CMake files, which keeps the build predictable.
+- **2026-11-18 — CA bundle for downloads.** The WinLibs CMake has no trusted
+  certificate list, so HTTPS downloads failed (`status_code: 60`). Fixed by
+  pointing `CMAKE_TLS_CAINFO` at Git for Windows' CA bundle; verification
+  stays ON.
+- **2026-11-18 — Static linking on MinGW** so `crm_server.exe` runs without
+  MinGW DLLs on the PATH.
+
+- **2026-11-18 — Stay on SQLite (not MongoDB).** The data is relational,
+  the brief requires FKs/SQL/ER diagram, booking conflict checks need simple
+  transactions, and the MongoDB C++ driver is not supported with MinGW.
+  The `Repository<T>` interface keeps a future storage swap possible.
+- **2026-11-18 — `User` holds no password hash** (only the auth service and
+  user repository see it), so user objects are safe to log/serialise.
+- **2026-11-18 — Time ranges are half-open `[start, end)`.** Back-to-back
+  bookings (10–12, 12–14) are allowed; tested in `TimeSlotTest`.
+- **2026-11-18 — No `operator&&` overload** for overlap; it would lose
+  short-circuit evaluation. `TimeSlot::overlaps()` is used instead.
+- **2026-11-18 — Permission sets per role** (Student 5, Faculty 7,
+  Technician 5, Admin all 16) live in each role class's `permissions()`.
+
+- **2026-11-18 — `PersistentEntity` base class** holds the id for all eight
+  saved classes (no duplicated id code); `User` now inherits from it.
+- **2026-11-18 — Conflict detection uses peak concurrent usage** (sweep
+  line, O(k log k)), not a plain sum of overlapping bookings, which would
+  wrongly reject valid equipment requests. Lives in
+  `services/ConflictDetection` as free functions, so it's testable without a database.
+- **2026-11-18 — Booking model stores `resourceType + resourceId`**; the
+  repository maps that to the `lab_id` / `equipment_id` columns.
+- **2026-11-18 — CSV exports neutralise formula cells** (`=`, `+`, `-`, `@`)
+  to prevent CSV injection when admins open reports in Excel. Line breaks
+  inside fields become spaces (files are read line by line).
+- **2026-11-18 — Equipment status transitions:** Damaged → Available is not
+  allowed directly; it must go through Under Maintenance (a technician
+  signs off the repair).
+
+- **2026-11-18: One SQLite connection plus a recursive mutex.** Crow is
+  multi-threaded, and a transaction belongs to the whole connection, so every
+  repository call and `Transaction` holds `Database::lock()`. This is fine at
+  campus scale. A connection pool would be the upgrade path.
+- **2026-11-18: Transactions use SAVEPOINTs**, so they can be nested. A
+  Transaction that is never committed rolls back in its destructor.
+- **2026-11-18: Schema versioning with `PRAGMA user_version`** (currently 1).
+  `schema.sql` runs only on an empty database, and newer versions are refused.
+- **2026-11-18: Seed accounts have password hash `'!'`** (login disabled).
+  Phase 4 adds a hashed way to set demo passwords. No plain-text passwords
+  appear anywhere.
+- **2026-11-18: `ConstraintViolationException` (409)** for UNIQUE/FK/CHECK
+  failures. Phase 4 must map 500 `DatabaseException` messages to a generic
+  text in API responses so SQL details never reach the browser.
+- **2026-11-18: Users are deactivated, not deleted** (`ON DELETE RESTRICT`
+  from bookings/maintenance/audit), so history is never lost.
+- **2026-11-18: The `password_hash` column is outside `selectColumns()`**, so
+  only `findCredentialsByEmail()` can read it.
+
+## Known issues / notes
+
+- Windows has a 260-character path limit. Keep the project in a short path
+  such as `C:\Projects\CampusResourceManager` or CMake warns about object
+  file paths.
+
+## Suggested commit messages
+
+```
+Phase 1:  chore: initialise CMake project with Crow, SQLite and GoogleTest
+          feat(server): add /api/health endpoint and static frontend serving
+          docs: add architecture, class, database and syllabus-mapping docs
+Phase 2:  feat(models): add DateTime and TimeSlot value types with overlap check
+          feat(models): add abstract User hierarchy with role permissions
+          feat(exceptions): add AppException hierarchy with HTTP status codes
+Phase 3:  feat(db): add schema.sql, seed.sql and RAII Database/Statement wrappers
+          feat(repo): add generic Repository<T> and concrete repositories
+```

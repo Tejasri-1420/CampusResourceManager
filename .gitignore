@@ -1,0 +1,25 @@
+# Build output
+build/
+out/
+compile_commands.json
+
+# Runtime data (database files, logs, exported reports) - never commit these
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.log
+reports/
+
+# Local secrets / environment
+.env
+*.env.local
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

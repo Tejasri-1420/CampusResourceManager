@@ -1,0 +1,81 @@
+/* frontend/css/app.css
+ * Design tokens + base styles shared by every page.
+ * Phase 5 extends this file with the sidebar, tables, badges and forms.
+ */
+:root {
+  --bg: #131518;
+  --surface: #1b1e23;
+  --surface-raised: #23272e;
+  --border: #2e333b;
+  --text: #e6e8eb;
+  --text-muted: #9aa1ab;
+  --accent: #4f8cff;
+  --success: #34c38f;
+  --warning: #f1b44c;
+  --danger: #f46a6a;
+  --radius: 12px;
+  --space: 16px;
+  --font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.container {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: calc(var(--space) * 3) var(--space);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: calc(var(--space) * 1.5);
+}
+
+h1 { font-size: 1.6rem; margin: 0 0 4px; font-weight: 650; }
+.muted { color: var(--text-muted); }
+
+.status-grid {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 10px 24px;
+  margin: var(--space) 0 0;
+}
+.status-grid dt { color: var(--text-muted); }
+.status-grid dd { margin: 0; font-family: ui-monospace, Consolas, monospace; }
+
+.badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: var(--surface-raised);
+  color: var(--text-muted);
+}
+.badge.success { background: rgba(52, 195, 143, 0.15); color: var(--success); }
+.badge.danger  { background: rgba(244, 106, 106, 0.15); color: var(--danger); }
+
+.btn {
+  font: inherit;
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+.btn:hover { border-color: var(--accent); }
+
+.row { display: flex; align-items: center; justify-content: space-between; gap: var(--space); flex-wrap: wrap; }

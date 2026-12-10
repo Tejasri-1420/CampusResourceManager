@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>System Status · Campus Resource Manager</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <main class="container">
+    <div class="card">
+      <div class="row">
+        <div>
+          <h1>Campus Resource &amp; Lab Operations Manager</h1>
+          <p class="muted">Backend and database connectivity check</p>
+        </div>
+        <span id="status-badge" class="badge">Checking…</span>
+      </div>
+
+      <dl class="status-grid" id="status-details" hidden>
+        <dt>Service</dt><dd id="service"></dd>
+        <dt>Version</dt><dd id="version"></dd>
+        <dt>SQLite</dt><dd id="sqlite"></dd>
+        <dt>C++ standard</dt><dd id="cpp"></dd>
+        <dt>Database</dt><dd id="database"></dd>
+      </dl>
+      <p id="status-error" class="muted" hidden></p>
+
+      <p><button class="btn" id="refresh-btn" type="button">Check again</button></p>
+    </div>
+  </main>
+
+  <script type="module" src="/js/status.js"></script>
+</body>
+</html>
