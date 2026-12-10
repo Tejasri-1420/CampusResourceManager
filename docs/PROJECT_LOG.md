@@ -16,8 +16,8 @@ decided. Update it at the end of every work session.
 | 5a | Design system, app shell, login/register, role dashboards (13 widgets), notifications, profile; ReportService summary + lab utilization, audit feed; request expiry | ✅ done 2026-12-10. 239/239 tests pass. Checked in a browser as admin, student, faculty and technician (book → approve flow), at desktop and phone width |
 | 5b | Equipment, Labs (week schedule), Bookings, Maintenance and Users pages; permission-aware navigation; admin dialogs | ✅ done 2026-12-10. 240/240 tests pass. Every page checked in the browser as admin and student |
 | 6 | Usage/maintenance/inventory reports, ReportWriter hierarchy (CSV + aligned text), ReportArchive (std::ofstream), 4 report + export endpoints, Analytics & reports page, Audit log page | ✅ done 2026-12-10. 253/253 tests pass, 0 warnings. Charts, export download, archive file and audit entry checked in the browser |
-| 7 | Testing & debugging: full test suite, API authorization tests | ⏳ next |
-| 8 | Deployment & documentation: README, screenshots, demo video, report | ⏳ |
+| 7 | Testing & debugging: authorization matrix (255 cases), robustness and injection tests, concurrency test, optimised-build test run, fresh-clone build, browser sweep of every page per role, security source scan, docs/testing.md | ✅ done 2026-12-10. 515/515 tests pass (Debug and Release), 0 warnings. 1 bug found and fixed |
+| 8 | Deployment & documentation: README, screenshots, demo video, report | ⏳ next |
 
 ## Six-week roadmap
 
@@ -195,6 +195,18 @@ See `docs/architecture.md` §5 (D1–D10). Additions:
   cancelled. Average time to fix = tickets reported AND closed in the period.
 - **2026-12-10: CSV follows RFC 4180** (CRLF line endings, quoted fields)
   so Excel opens it cleanly; formula cells are neutralised.
+
+- **2026-12-10: Test the matrix, not just the happy path.** Instead of a few
+  hand-picked permission tests, `test_authorization_matrix.cpp` lists every
+  endpoint once with the roles allowed to use it, and a GoogleTest
+  *parameterized* test (`TEST_P`) checks all 255 role × endpoint pairs.
+  A new endpoint only needs one new line.
+- **2026-12-10: Optimised builds are tested too.** The `release-tests`
+  preset runs the whole suite with `-O3`; optimisation can expose bugs
+  (uninitialised values, undefined behaviour) that Debug hides.
+- **2026-12-10: Bug found by the robustness tests.** `GET /api/equipment?labId=99`
+  returned `[]` for a lab that doesn't exist; it now returns 404 like every
+  other unknown id.
 
 ## Known issues / notes
 

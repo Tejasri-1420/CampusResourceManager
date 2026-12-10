@@ -20,13 +20,25 @@
         "CMAKE_BUILD_TYPE": "Release",
         "CRM_BUILD_TESTS": "OFF"
       }
+    },
+    {
+      "name": "release-tests",
+      "displayName": "Release + tests (checks the optimised build)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/release-tests",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CRM_BUILD_TESTS": "ON"
+      }
     }
   ],
   "buildPresets": [
     { "name": "dev", "configurePreset": "dev" },
-    { "name": "release", "configurePreset": "release" }
+    { "name": "release", "configurePreset": "release" },
+    { "name": "release-tests", "configurePreset": "release-tests" }
   ],
   "testPresets": [
-    { "name": "dev", "configurePreset": "dev", "output": { "outputOnFailure": true } }
+    { "name": "dev", "configurePreset": "dev", "output": { "outputOnFailure": true } },
+    { "name": "release-tests", "configurePreset": "release-tests", "output": { "outputOnFailure": true } }
   ]
 }

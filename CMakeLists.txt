@@ -114,6 +114,11 @@ target_compile_definitions(sqlite3_lib PRIVATE
     SQLITE_DEFAULT_FOREIGN_KEYS=1 # enforce FOREIGN KEY constraints by default
     SQLITE_OMIT_LOAD_EXTENSION)
 target_link_libraries(sqlite3_lib PUBLIC Threads::Threads ${CMAKE_DL_LIBS})
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    # Third-party code: GCC's -O2/-O3 analysis reports a known false positive
+    # (-Wstringop-overread) inside sqlite3.c. Our own targets keep all warnings.
+    target_compile_options(sqlite3_lib PRIVATE -w)
+endif()
 
 # --- Crow (+ standalone Asio) ------------------------------------------------
 add_library(crow_lib INTERFACE)

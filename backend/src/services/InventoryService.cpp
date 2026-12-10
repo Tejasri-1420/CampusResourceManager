@@ -34,6 +34,7 @@ std::vector<Equipment> InventoryService::search(const User& actor, const std::st
 
 std::vector<Equipment> InventoryService::listByLab(const User& actor, long long labId) const {
     actor.require(Permission::ViewEquipment);
+    requireLabExists(labId);  // an unknown lab is a 404, not an empty list (found by the robustness tests)
     return equipment_.findByLab(labId);
 }
 

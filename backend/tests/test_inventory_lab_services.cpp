@@ -31,6 +31,7 @@ TEST_F(ResourceServiceTest, EveryoneCanSearchWithTheOverloads) {
     EXPECT_EQ(inventory.search(*student, std::string("oscillo")).size(), 1u);        // by text
     EXPECT_EQ(inventory.search(*student, "", "Networking").size(), 3u);               // by category
     EXPECT_EQ(inventory.listByLab(*student, 4).size(), 3u);
+    EXPECT_THROW(inventory.listByLab(*student, 99), NotFoundException);
     EXPECT_THROW(inventory.get(*student, 999), NotFoundException);
 }
 

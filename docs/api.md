@@ -6,7 +6,7 @@ bodies are JSON. Requests with a body **must** send
 cross-site form posts (CSRF).
 
 Status: **Phase 6**. All 46 endpoints below are implemented and tested
-(`backend/tests/test_api_*.cpp`, `test_reports.cpp`, `test_report_exports.cpp`).
+(`backend/tests/test_api_*.cpp`, `test_reports.cpp`, `test_report_exports.cpp`), and every endpoint × role pair is checked by `test_authorization_matrix.cpp` (see [testing.md](testing.md)).
 
 Every data-changing request (POST/PUT/DELETE except logout) must send a
 JSON body, even if it is just `{}`.
@@ -101,7 +101,7 @@ Admins can't deactivate themselves. `200 {"user": {...}}`.
 
 | Method & path | Body | Result |
 |---|---|---|
-| `GET /api/equipment?q=kit&category=IoT&labId=4` | – | `{"equipment":[...]}`. `q` matches name or asset tag, all filters optional |
+| `GET /api/equipment?q=kit&category=IoT&labId=4` | – | `{"equipment":[...]}`. `q` matches name or asset tag, all filters optional; an unknown `labId` is 404 |
 | `GET /api/equipment/{id}` | – | `{"equipment":{...}}` |
 | `POST /api/equipment` | `{"assetTag","name","category","labId"?,"quantityTotal","conditionNote"?}` | 201 |
 | `PUT /api/equipment/{id}` | same as POST | 200 (the status is not changed by edits) |
