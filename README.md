@@ -183,8 +183,19 @@ backend/src/       class code (.cpp) and main.cpp
 backend/tests/     unit tests
 database/          schema.sql and resources.csv
 frontend/          6 HTML pages, style.css, common.js
-docs/              explanation, viva questions, project log, screenshots
+docs/              explanation, viva questions, report, demo guide, project log, screenshots
 ```
+
+## Documents
+
+| File | What it is |
+|---|---|
+| [docs/explanation.md](docs/explanation.md) | How the code works, file by file |
+| [docs/viva-questions.md](docs/viva-questions.md) | 37 practice questions with answers |
+| [docs/project-report.md](docs/project-report.md) | Final project report |
+| [docs/demo-guide.md](docs/demo-guide.md) | Step-by-step script for the demo video |
+| [docs/resume.md](docs/resume.md) | Résumé text and interview talking points |
+| [docs/PROJECT_LOG.md](docs/PROJECT_LOG.md) | What was done and why |
 
 ## Ideas for later
 
